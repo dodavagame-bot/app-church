@@ -1,0 +1,135 @@
+{
+  "packName": "Sample Bilingual Bible Pack (KJV 1769 + LSG 1910 PD)",
+  "license": "Public Domain",
+  "type": "bible",
+  "verses": [
+    {
+      "translation": "KJV (PD)",
+      "language": "EN",
+      "book": "Psalms",
+      "chapter": 23,
+      "verse": 1,
+      "text": "The LORD is my shepherd; I shall not want."
+    },
+    {
+      "translation": "KJV (PD)",
+      "language": "EN",
+      "book": "Psalms",
+      "chapter": 23,
+      "verse": 2,
+      "text": "He maketh me to lie down in green pastures: he leadeth me beside the still waters."
+    },
+    {
+      "translation": "KJV (PD)",
+      "language": "EN",
+      "book": "Psalms",
+      "chapter": 23,
+      "verse": 3,
+      "text": "He restoreth my soul: he leadeth me in the paths of righteousness for his name's sake."
+    },
+    {
+      "translation": "KJV (PD)",
+      "language": "EN",
+      "book": "John",
+      "chapter": 3,
+      "verse": 16,
+      "text": "For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life."
+    },
+    {
+      "translation": "KJV (PD)",
+      "language": "EN",
+      "book": "John",
+      "chapter": 3,
+      "verse": 17,
+      "text": "For God sent not his Son into the world to condemn the world; but that the world through him might be saved."
+    },
+    {
+      "translation": "KJV (PD)",
+      "language": "EN",
+      "book": "Romans",
+      "chapter": 8,
+      "verse": 28,
+      "text": "And we know that all things work together for good to them that love God, to them who are the called according to his purpose."
+    },
+    {
+      "translation": "KJV (PD)",
+      "language": "EN",
+      "book": "Philippians",
+      "chapter": 4,
+      "verse": 6,
+      "text": "Be careful for nothing; but in every thing by prayer and supplication with thanksgiving let your requests be made known unto God."
+    },
+    {
+      "translation": "KJV (PD)",
+      "language": "EN",
+      "book": "Philippians",
+      "chapter": 4,
+      "verse": 7,
+      "text": "And the peace of God, which passeth all understanding, shall keep your hearts and minds through Christ Jesus."
+    },
+    {
+      "translation": "LSG 1910 (PD)",
+      "language": "FR",
+      "book": "Psaumes",
+      "chapter": 23,
+      "verse": 1,
+      "text": "L'Éternel est mon berger: je ne manquerai de rien."
+    },
+    {
+      "translation": "LSG 1910 (PD)",
+      "language": "FR",
+      "book": "Psaumes",
+      "chapter": 23,
+      "verse": 2,
+      "text": "Il me fait reposer dans de verts pâturages, Il me dirige près des eaux paisibles."
+    },
+    {
+      "translation": "LSG 1910 (PD)",
+      "language": "FR",
+      "book": "Psaumes",
+      "chapter": 23,
+      "verse": 3,
+      "text": "Il restaure mon âme, Il me conduit dans les sentiers de la justice, A cause de son nom."
+    },
+    {
+      "translation": "LSG 1910 (PD)",
+      "language": "FR",
+      "book": "Jean",
+      "chapter": 3,
+      "verse": 16,
+      "text": "Car Dieu a tant aimé le monde qu'il a donné son Fils unique, afin que quiconque croit en lui ne périsse point, mais qu'il ait la vie éternelle."
+    },
+    {
+      "translation": "LSG 1910 (PD)",
+      "language": "FR",
+      "book": "Jean",
+      "chapter": 3,
+      "verse": 17,
+      "text": "Dieu, en effet, n'a pas envoyé son Fils dans le monde pour qu'il juge le monde, mais pour que le monde soit sauvé par lui."
+    },
+    {
+      "translation": "LSG 1910 (PD)",
+      "language": "FR",
+      "book": "Romains",
+      "chapter": 8,
+      "verse": 28,
+      "text": "Nous savons, du reste, que toutes choses concourent au bien de ceux qui aiment Dieu, de ceux qui sont appelés selon son dessein."
+    },
+    {
+      "translation": "LSG 1910 (PD)",
+      "language": "FR",
+      "book": "Philippiens",
+      "chapter": 4,
+      "verse": 6,
+      "text": "Ne vous inquiétez de rien; mais en toute chose faites connaître vos besoins à Dieu par des prières et des supplications, avec des actions de grâces."
+    },
+    {
+      "translation": "LSG 1910 (PD)",
+      "language": "FR",
+      "book": "Philippiens",
+      "chapter": 4,
+      "verse": 7,
+      "text": "Et la paix de Dieu, qui surpasse toute intelligence, gardera vos cœurs et vos pensées en Jésus Christ."
+    }
+  ]
+}

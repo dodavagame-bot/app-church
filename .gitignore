@@ -1,0 +1,25 @@
+# Dependencies & local build artifacts
+node_modules/
+desktop/node_modules/
+dist/
+*.exe
+*.blockmap
+
+# Secrets & OAuth config (NEVER commit real Client IDs/Secrets or tokens!)
+config/oauth-config.json
+*.enc
+
+# Personal/licensed church libraries & recordings
+private-packs/
+recordings/*.mp4
+recordings/*.webm
+recordings/*.mkv
+*.webm
+*.mp4
+*.mkv
+
+# OS & logs
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log

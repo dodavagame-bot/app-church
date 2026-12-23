@@ -1,0 +1,56 @@
+{
+  "name": "grace-mercy-app-church",
+  "version": "2.0.0",
+  "description": "App Church — Grace and Mercy Haitian Baptist Church of Tampa (Offline-First Windows 11 Production & Livestream Studio)",
+  "main": "main.js",
+  "author": "Grace and Mercy Haitian Baptist Church of Tampa",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis portable"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "org.graceandmercy.tampa.appchurch",
+    "productName": "app church",
+    "directories": {
+      "output": "../dist"
+    },
+    "files": [
+      "main.js",
+      "oauth-manager.js",
+      "preload.js",
+      "package.json",
+      {
+        "from": "../app church.html",
+        "to": "app church.html"
+      },
+      {
+        "from": "../assets",
+        "to": "assets"
+      },
+      {
+        "from": "../config",
+        "to": "config"
+      }
+    ],
+    "win": {
+      "icon": "../assets/app-church.ico",
+      "artifactName": "app church.${ext}",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon": "../assets/app-church.ico",
+      "uninstallerIcon": "../assets/app-church.ico",
+      "shortcutName": "App Church — Grace & Mercy"
+    }
+  }
+}

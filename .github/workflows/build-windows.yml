@@ -1,0 +1,30 @@
+name: Build Windows 11 app church.zip
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build Electron Windows 11 executable & zip archive
+        shell: pwsh
+        run: ./package-windows.ps1
+      - name: Upload app church.zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-church-windows11
+          path: "app church.zip"
+      - name: Publish Release Asset (on tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: "app church.zip"

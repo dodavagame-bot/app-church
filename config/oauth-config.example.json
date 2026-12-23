@@ -1,0 +1,29 @@
+{
+  "_comment": "Copy this file to config/oauth-config.json and insert your church's real Developer OAuth Client IDs (never commit oauth-config.json to GitHub).",
+  "youtube": {
+    "clientId": "",
+    "clientSecret": "",
+    "redirectPort": 48123,
+    "defaultHandle": "@graceandmercy011"
+  },
+  "facebook": {
+    "clientId": "",
+    "redirectPort": 48123,
+    "defaultHandle": "Grace & Mercy Page"
+  },
+  "twitch": {
+    "clientId": "",
+    "redirectPort": 48123,
+    "defaultHandle": "graceandmercy"
+  },
+  "instagram": {
+    "clientId": "",
+    "redirectPort": 48123,
+    "defaultHandle": "Instagram Live"
+  },
+  "tiktok": {
+    "clientId": "",
+    "redirectPort": 48123,
+    "defaultHandle": "TikTok LIVE"
+  }
+}

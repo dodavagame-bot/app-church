@@ -1,0 +1,54 @@
+{
+  "packName": "Grace & Mercy Sample Song Pack (PD/CC0)",
+  "license": "Public Domain & CC0 Original Template — Safe for GitHub",
+  "type": "songs",
+  "songs": [
+    {
+      "title": "Amazing Grace (Sample PD)",
+      "author": "John Newton (1779, Public Domain)",
+      "book": "Public Domain Hymns",
+      "language": "EN",
+      "key": "G",
+      "number": "1",
+      "license": "Public Domain",
+      "sections": [
+        {
+          "label": "Verse 1",
+          "lyrics": "Amazing grace! how sweet the sound,\nThat saved a wretch like me!\nI once was lost, but now am found;\nWas blind, but now I see.",
+          "chords": "[G]Amazing grace! how [C]sweet the [G]sound,\nThat saved a wretch like [D]me!\nI [G]once was lost, but [C]now am [G]found;\nWas blind, but [D]now I [G]see."
+        },
+        {
+          "label": "Verse 2",
+          "lyrics": "'Twas grace that taught my heart to fear,\nAnd grace my fears relieved;\nHow precious did that grace appear\nThe hour I first believed!",
+          "chords": "[G]'Twas grace that taught my [C]heart to [G]fear,\nAnd grace my fears re[D]lieved;\nHow [G]precious did that [C]grace ap[G]pear\nThe hour I [D]first be[G]lieved!"
+        },
+        {
+          "label": "Verse 3",
+          "lyrics": "Through many dangers, toils and snares,\nI have already come;\n'Tis grace hath brought me safe thus far,\nAnd grace will lead me home.",
+          "chords": "[G]Through many dangers, [C]toils and [G]snares,\nI have already [D]come;\n'Tis [G]grace hath brought me [C]safe thus [G]far,\nAnd grace will [D]lead me [G]home."
+        }
+      ]
+    },
+    {
+      "title": "Gras ak Mizèrikòd — Welcome Call (Original CC0)",
+      "author": "Grace & Mercy Sample (CC0)",
+      "book": "Template Haitian Pack (User Import)",
+      "language": "HT/FR",
+      "key": "C",
+      "number": "001",
+      "license": "CC0 Original Demo",
+      "sections": [
+        {
+          "label": "Kouplè 1 / Intro",
+          "lyrics": "Byenveni nan legliz Grace and Mercy,\nKote renmen ak lapè ap koule;\nAnn chante pou Granmèt la jodi a,\nLi bon pou nou, Li fidèl pou toutan.",
+          "chords": "[C]Byenveni nan legliz [F]Grace and [C]Mercy,\nKote renmen ak lapè ap [G]koule;\nAnn [C]chante pou Granmèt la [F]jodi [C]a,\nLi bon pou nou, Li [G]fidèl pou tou[C]tan."
+        },
+        {
+          "label": "Refren",
+          "lyrics": "Gras ak mizèrikòd, maten apre maten,\nNou di W mèsi, Senyè, pou fidelite W!\nGrâce et miséricorde, chaque jour nouveau,\nNous Te louons, Seigneur, de tout notre cœur!",
+          "chords": "[F]Gras ak mizèrikòd, [C]maten apre maten,\nNou di W [G]mèsi, Senyè, pou fidelite [C]W!\n[F]Grâce et miséricorde, [C]chaque jour nouveau,\nNous Te [G]louons, Seigneur, de tout notre [C]cœur!"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>App Church — Grace &amp; Mercy Haitian Baptist Church of Tampa</title>
+<link rel="icon" type="image/png" href="assets/logo-circle.png">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 50% 0%, #2a0a11 0%, #0d0d11 52%, #070709 100%);
+    color: #f4f4f6; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+    padding: 48px 20px;
+  }
+  .wrap { max-width: 920px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 26px; }
+  .logo { width: 132px; height: 132px; border-radius: 50%; box-shadow: 0 0 46px rgba(201,162,94,.28), 0 12px 32px rgba(0,0,0,.6); }
+  h1 { font-family: Georgia, serif; font-size: clamp(26px, 4vw, 42px); text-align: center; color: #fffaf0; line-height: 1.2; }
+  .tag { font-size: 15px; color: #d8b26e; letter-spacing: .8px; text-transform: uppercase; font-weight: 600; text-align: center; }
+  .sub { max-width: 660px; text-align: center; color: #b5b5c2; line-height: 1.6; font-size: 15px; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 4px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 13px 24px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 14.5px;
+    border: 1px solid #3a3a47; background: #18181f; color: #f4f4f6;
+  }
+  .btn.primary { background: #8b1e32; border-color: #c9a25e; color: #fff; box-shadow: 0 8px 26px rgba(139,30,50,.4); }
+  .btn.primary:hover { background: #a8253d; }
+  .btn:hover { background: #22222b; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; width: 100%; margin-top: 10px; }
+  .card { background: rgba(24,24,30,.82); border: 1px solid #2a2a34; border-radius: 10px; padding: 18px; }
+  .card h3 { color: #e5c17b; font-size: 15px; margin-bottom: 6px; }
+  .card p { color: #b5b5c2; font-size: 13px; line-height: 1.5; }
+  footer { margin-top: 24px; color: #7c7c8c; font-size: 12.5px; text-align: center; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <img class="logo" src="assets/logo-circle.png" alt="Grace & Mercy Haitian Baptist Church">
+    <div>
+      <h1>App Church</h1>
+      <div class="tag">Grace &amp; Mercy Haitian Baptist Church of Tampa · Bring the Gospel to Your Door.</div>
+    </div>
+    <p class="sub">
+      Offline-first Windows 11 church production &amp; livestream control studio. Run Sunday services,
+      mirrored HDMI front TVs, Back Wall confidence projector, bilingual French/English Bible search,
+      Haitian songbooks, camera preview, and multi-platform streaming from one sleek desktop app.
+    </p>
+    <div class="cta-row">
+      <a class="btn primary" id="dl-zip" href="https://github.com/graceandmercy011/app-church/releases/latest/download/app%20church.zip">⬇ Download app church.zip (Windows 11)</a>
+      <a class="btn" href="app%20church.html">▶ Open Standalone Web App</a>
+      <a class="btn" href="https://github.com/graceandmercy011/app-church">View on GitHub</a>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>100% Offline-First</h3><p>Lyrics, bilingual FR/EN Bible lookup, Haitian songbook importer (JSON/CSV/TXT/SQLite 3), and local recording work with zero Wi-Fi.</p></div>
+      <div class="card"><h3>Mirrored HDMI &amp; Stage View</h3><p>Zero-drift mirrored Left &amp; Right Front TVs plus a high-contrast Back Wall Confidence projector with next cue, chords, and clock.</p></div>
+      <div class="card"><h3>OAuth Streaming Accounts</h3><p>Connect YouTube (@graceandmercy011), Facebook, Twitch, Instagram, and TikTok with real system-browser login and encrypted token storage.</p></div>
+      <div class="card"><h3>Live Hardware Diagnostics</h3><p>Green ✓ checkmarks and Red ✗ crosses for cameras, mics/mixers, HDMI displays, and network with one-click Fix / Reconnect buttons.</p></div>
+    </div>
+    <footer>
+      Grace &amp; Mercy Haitian Baptist Church of Tampa · YouTube: @graceandmercy011 · MIT Licensed Software<br>
+      Note: Update the GitHub URLs in <code>docs/index.html</code> to match your repository username/name after pushing.
+    </footer>
+  </div>
+</body>
+</html>
