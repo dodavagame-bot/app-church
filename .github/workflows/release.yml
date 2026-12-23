@@ -1,0 +1,205 @@
+name: Release App Church
+
+on:
+  push:
+    tags:
+      - "v*"
+    branches:
+      - "main"
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Optional version tag (e.g. v2.0.1). Leave empty to auto-read desktop/package.json."
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  # =========================================================================
+  # 1) Determine release version tag cleanly
+  # =========================================================================
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.ver.outputs.tag }}
+      version: ${{ steps.ver.outputs.version }}
+      is_tag_push: ${{ steps.ver.outputs.is_tag_push }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: ver
+        shell: bash
+        run: |
+          PKG_VER=$(node -p "require('./desktop/package.json').version")
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ github.event.inputs.version }}" ]; then
+            TAG="${{ github.event.inputs.version }}"
+            VER="${TAG#v}"
+            IS_TAG="true"
+          elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            TAG="${{ github.ref_name }}"
+            VER="${TAG#v}"
+            IS_TAG="true"
+          else
+            TAG="v${PKG_VER}-build.${{ github.run_number }}"
+            VER="${PKG_VER}-build.${{ github.run_number }}"
+            IS_TAG="false"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "is_tag_push=${IS_TAG}" >> "$GITHUB_OUTPUT"
+          echo "Resolved release tag: ${TAG} (version ${VER})"
+
+  # =========================================================================
+  # 2) Windows 11 Build (ACTIVE)
+  # =========================================================================
+  build-windows:
+    needs: prepare
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run automated QA suite
+        shell: pwsh
+        run: node tests/run-all-tests.js
+
+      - name: Sync version into desktop/package.json
+        shell: pwsh
+        run: |
+          $pkgPath = "desktop/package.json"
+          $pkg = Get-Content $pkgPath -Raw | ConvertFrom-Json
+          $pkg.version = "${{ needs.prepare.outputs.version }}"
+          $pkg | ConvertTo-Json -Depth 10 | Set-Content $pkgPath -Encoding UTF8
+          Write-Host "Set package.json version to $($pkg.version)"
+
+      - name: Build Windows 11 executable and package app-church.zip
+        shell: pwsh
+        run: |
+          Push-Location desktop
+          try {
+            npm install
+            if ($LASTEXITCODE -ne 0) { throw "npm install failed." }
+            npm run dist:win
+            if ($LASTEXITCODE -ne 0) { throw "electron-builder failed." }
+          } finally {
+            Pop-Location
+          }
+
+          $stage = Join-Path $env:RUNNER_TEMP "app-church-release"
+          if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+
+          # Core app + organized church folders
+          foreach ($item in @("app church.html","Launch App Church.cmd","Create Desktop Shortcut.ps1","assets","songs","bibles","themes","recordings","config","samples","README.md","LICENSE")) {
+            if (Test-Path $item) {
+              Copy-Item -Recurse -Force $item (Join-Path $stage $item)
+            }
+          }
+
+          # Copy compiled Electron executable as "app church.exe"
+          $portableExe = Get-ChildItem -Path "dist" -Filter "*.exe" | Sort-Object Length -Descending | Select-Object -First 1
+          if ($portableExe) {
+            Copy-Item -Force $portableExe.FullName (Join-Path $stage "app church.exe")
+            Write-Host "Bundled executable: $($portableExe.Name) -> app church.exe"
+          } else {
+            throw "Expected compiled .exe inside dist/ but none was found."
+          }
+
+          # Use hyphenated asset name (app-church.zip) so GitHub Releases URL never turns spaces into dots!
+          if (Test-Path "app-church.zip") { Remove-Item -Force "app-church.zip" }
+          Compress-Archive -Path "$stage\*" -DestinationPath "app-church.zip" -CompressionLevel Optimal
+          Get-Item "app-church.zip" | Select-Object Name, Length
+
+      - name: Upload Windows 11 build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-church-windows11
+          path: app-church.zip
+          if-no-files-found: error
+
+  # =========================================================================
+  # 3) Future Platform Jobs (Uncomment when ready — no workflow rewrite needed)
+  # =========================================================================
+  # build-macos:
+  #   needs: prepare
+  #   runs-on: macos-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: actions/setup-node@v4
+  #       with:
+  #         node-version: "22"
+  #     - name: Build macOS DMG/ZIP
+  #       working-directory: desktop
+  #       run: |
+  #         npm install
+  #         npx electron-builder --mac dmg zip
+  #     - uses: actions/upload-artifact@v4
+  #       with:
+  #         name: app-church-macos
+  #         path: dist/*.zip
+  #
+  # build-linux:
+  #   needs: prepare
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: actions/setup-node@v4
+  #       with:
+  #         node-version: "22"
+  #     - name: Build Linux AppImage/DEB
+  #       working-directory: desktop
+  #       run: |
+  #         npm install
+  #         npx electron-builder --linux AppImage deb
+  #     - uses: actions/upload-artifact@v4
+  #       with:
+  #         name: app-church-linux
+  #         path: dist/*.AppImage
+
+  # =========================================================================
+  # 4) Publish GitHub Release with attached app-church.zip & release notes
+  # =========================================================================
+  publish-release:
+    needs: [prepare, build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-church-windows11
+          path: release-assets
+
+      - name: Verify release asset exists
+        run: ls -lh release-assets/app-church.zip
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: "App Church ${{ needs.prepare.outputs.tag }} — Grace & Mercy Haitian Baptist Church"
+          make_latest: "true"
+          generate_release_notes: true
+          body: |
+            ## App Church ${{ needs.prepare.outputs.tag }} — Windows 11 Release
+            **Grace & Mercy Haitian Baptist Church of Tampa** — *"Bring the Gospel to Your Door."*
+
+            ### Download
+            - **Windows 11:** Download **`app-church.zip`** below (extract and run **`app church.exe`** or **`Launch App Church.cmd`**).
+            - **Download Portal:** https://dodavagame-bot.github.io/app-church/
+
+            ### Included Folders
+            - `app church.exe` — Standalone Windows 11 desktop app (with official G†M icon)
+            - `songs/` — Local Haitian songbooks & worship packs (JSON/CSV/TXT/SQLite)
+            - `bibles/` — Bilingual French/English/Kreyòl Bible files
+            - `themes/` — Swappable Sunday & Event dashboard themes
+            - `recordings/` — Portable recordings folder (default: `Downloads/AppChurch/`)
+
+            *Coming soon: macOS & Linux builds.*
+          files: |
+            release-assets/app-church.zip

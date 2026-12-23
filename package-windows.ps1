@@ -42,7 +42,8 @@ if ($builtExe) {
     Copy-Item -Force $builtExe.FullName (Join-Path $stage "app church.exe")
 }
 
-$zipPath = Join-Path $root "app church.zip"
+# Copy to hyphenated app-church.zip (matches GitHub Releases direct download URL cleanly!)
+$zipPath = Join-Path $root "app-church.zip"
 if (Test-Path $zipPath) { Remove-Item -Force $zipPath }
 Compress-Archive -Path "$stage\*" -DestinationPath $zipPath -CompressionLevel Optimal
 Remove-Item -Recurse -Force $stage

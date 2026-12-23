@@ -38,27 +38,35 @@ Output: **`app church.exe`** (inside `dist\`) and **`app church.zip`** (at proje
 
 ---
 
-## Push to GitHub & Enable One-Click Download Page (GitHub Pages)
+## Push to GitHub & Enable Auto-Releases (`dodavagame-bot/app-church`)
 
+**First-time setup:**
 ```powershell
 cd "C:\Users\Nemour Ery Dodava\.gemini\antigravity\scratch\app-church"
 git init
+git config user.name "dodavagame-bot"
+git config user.email "dodavagame@gmail.com"
 git add .
-git commit -m "App Church v2.0 — Grace & Mercy Haitian Baptist Church of Tampa"
+git commit -m "App Church v1.0.0 — Grace & Mercy Haitian Baptist Church of Tampa"
 git branch -M main
-git remote add origin https://github.com/YOUR_USERNAME/app-church.git
+git remote add origin https://github.com/dodavagame-bot/app-church.git
 git push -u origin main
+git tag v1.0.0
+git push origin v1.0.0
 ```
 
-1. On GitHub → **Settings → Pages → Build and deployment → Source: `GitHub Actions`**.
-   The included workflow (`.github/workflows/pages.yml`) automatically publishes your sleek download page from `docs/`.
-2. To auto-build the real Windows 11 **`app church.exe`** + **`app church.zip`** in the cloud and attach it to a GitHub Release:
-   ```powershell
-   git tag v2.0.0
-   git push origin v2.0.0
-   ```
-   The workflow (`.github/workflows/build-windows.yml`) compiles `app church.exe` on Windows Runners, bundles `app church.zip`, and publishes it for one-click download!
-3. Update the two GitHub URLs inside `docs/index.html` with your actual GitHub username/repo name.
+Then enable Pages once on GitHub:
+- **Repository → Settings → Pages → Build and deployment → Source: `GitHub Actions`**.
+- Live download page: **https://dodavagame-bot.github.io/app-church/**
+- Direct latest Windows 11 download: **https://github.com/dodavagame-bot/app-church/releases/latest/download/app-church.zip**
+
+**Publish any future version update (one command, e.g., `v1.0.1`):**
+```powershell
+git add -A; git commit -m "Release v1.0.1"; git tag v1.0.1; git push origin main --follow-tags
+```
+*(Or run `.\publish-update.ps1 v1.0.1 "Describe what changed"`.)*
+
+> **Note on archive filename:** GitHub Releases converts spaces in uploaded asset filenames to dots (`app.church.zip`), which breaks direct URLs. Therefore the automated release asset is strictly named **`app-church.zip`** so `releases/latest/download/app-church.zip` always works reliably.
 
 ---
 

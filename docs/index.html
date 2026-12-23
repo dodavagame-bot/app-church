@@ -8,59 +8,152 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    background: radial-gradient(circle at 50% 0%, #2a0a11 0%, #0d0d11 52%, #070709 100%);
-    color: #f4f4f6; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
-    padding: 48px 20px;
+    background: radial-gradient(circle at 50% 0%, #2a0a11 0%, #0b0b0e 52%, #060608 100%);
+    color: #f4f4f6;
+    font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 54px 20px 42px;
   }
-  .wrap { max-width: 920px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 26px; }
-  .logo { width: 132px; height: 132px; border-radius: 50%; box-shadow: 0 0 46px rgba(201,162,94,.28), 0 12px 32px rgba(0,0,0,.6); }
-  h1 { font-family: Georgia, serif; font-size: clamp(26px, 4vw, 42px); text-align: center; color: #fffaf0; line-height: 1.2; }
-  .tag { font-size: 15px; color: #d8b26e; letter-spacing: .8px; text-transform: uppercase; font-weight: 600; text-align: center; }
-  .sub { max-width: 660px; text-align: center; color: #b5b5c2; line-height: 1.6; font-size: 15px; }
-  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 4px; }
-  .btn {
+  .wrap { max-width: 940px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 22px; }
+  .logo {
+    width: 138px; height: 138px; border-radius: 50%;
+    box-shadow: 0 0 48px rgba(201,162,94,.30), 0 12px 34px rgba(0,0,0,.65);
+  }
+  .title-block { text-align: center; display: flex; flex-direction: column; gap: 8px; }
+  h1 { font-family: Georgia, serif; font-size: clamp(28px, 4.4vw, 46px); color: #fffaf0; line-height: 1.15; }
+  .church-line { font-size: clamp(13px, 1.8vw, 16px); color: #d8b26e; letter-spacing: .7px; text-transform: uppercase; font-weight: 600; }
+  .version-pill {
     display: inline-flex; align-items: center; gap: 8px;
-    padding: 13px 24px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 14.5px;
-    border: 1px solid #3a3a47; background: #18181f; color: #f4f4f6;
+    padding: 5px 14px; border-radius: 999px;
+    background: rgba(24,24,30,.92); border: 1px solid rgba(201,162,94,.42);
+    font-size: 12.5px; color: #f0dfbd; font-weight: 600;
+    font-family: 'Cascadia Code', Consolas, monospace;
   }
-  .btn.primary { background: #8b1e32; border-color: #c9a25e; color: #fff; box-shadow: 0 8px 26px rgba(139,30,50,.4); }
-  .btn.primary:hover { background: #a8253d; }
-  .btn:hover { background: #22222b; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; width: 100%; margin-top: 10px; }
-  .card { background: rgba(24,24,30,.82); border: 1px solid #2a2a34; border-radius: 10px; padding: 18px; }
-  .card h3 { color: #e5c17b; font-size: 15px; margin-bottom: 6px; }
-  .card p { color: #b5b5c2; font-size: 13px; line-height: 1.5; }
-  footer { margin-top: 24px; color: #7c7c8c; font-size: 12.5px; text-align: center; }
+  .version-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
+  .sub { max-width: 680px; text-align: center; color: #b5b5c2; line-height: 1.62; font-size: 15px; }
+
+  .download-area { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; margin-top: 6px; }
+  .btn-primary {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    padding: 16px 32px; border-radius: 9px;
+    background: #8b1e32; border: 1.5px solid #c9a25e; color: #fff;
+    text-decoration: none; font-weight: 700; font-size: 16px;
+    box-shadow: 0 12px 34px rgba(139,30,50,.48);
+    transition: background .14s, transform .1s;
+    text-align: center;
+  }
+  .btn-primary:hover { background: #a8253d; transform: translateY(-1px); }
+  .meta-line { font-size: 12px; color: #8c8c9c; text-align: center; }
+
+  .coming-soon { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; margin-top: 4px; }
+  .soon-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 12px; border-radius: 999px;
+    background: #14141a; border: 1px dashed #3b3b49;
+    color: #9696a8; font-size: 12px; font-weight: 600;
+  }
+  .soon-tag {
+    font-size: 10px; text-transform: uppercase; letter-spacing: .5px;
+    color: #c9a25e; background: rgba(201,162,94,.12);
+    padding: 1px 6px; border-radius: 4px;
+  }
+
+  .secondary-links { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .btn-ghost {
+    padding: 8px 16px; border-radius: 7px; text-decoration: none;
+    background: #14141a; border: 1px solid #2b2b36; color: #c7c7d4;
+    font-size: 12.5px; font-weight: 600;
+  }
+  .btn-ghost:hover { background: #1e1e26; color: #fff; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 13px; width: 100%; margin-top: 16px; }
+  .card { background: rgba(20,20,26,.88); border: 1px solid #262632; border-radius: 9px; padding: 17px; }
+  .card h3 { color: #e5c17b; font-size: 14px; margin-bottom: 6px; }
+  .card p { color: #a9a9b8; font-size: 12.5px; line-height: 1.5; }
+  footer { margin-top: 26px; color: #717182; font-size: 12px; text-align: center; line-height: 1.6; }
+  footer a { color: #c9a25e; text-decoration: none; }
 </style>
 </head>
 <body>
   <div class="wrap">
-    <img class="logo" src="assets/logo-circle.png" alt="Grace & Mercy Haitian Baptist Church">
-    <div>
+    <img class="logo" src="assets/logo-circle.png" alt="Grace &amp; Mercy Haitian Baptist Church of Tampa Logo">
+
+    <div class="title-block">
       <h1>App Church</h1>
-      <div class="tag">Grace &amp; Mercy Haitian Baptist Church of Tampa · Bring the Gospel to Your Door.</div>
+      <div class="church-line">Grace &amp; Mercy Haitian Baptist Church of Tampa · Bring the Gospel to Your Door.</div>
     </div>
+
+    <div class="version-pill" id="latest-version-pill">
+      <span class="dot"></span>
+      <span id="latest-version-text">Latest Release: Windows 11</span>
+    </div>
+
     <p class="sub">
       Offline-first Windows 11 church production &amp; livestream control studio. Run Sunday services,
       mirrored HDMI front TVs, Back Wall confidence projector, bilingual French/English Bible search,
-      Haitian songbooks, camera preview, and multi-platform streaming from one sleek desktop app.
+      Haitian songbook imports, live camera preview, and multi-platform streaming.
     </p>
-    <div class="cta-row">
-      <a class="btn primary" id="dl-zip" href="https://github.com/graceandmercy011/app-church/releases/latest/download/app%20church.zip">⬇ Download app church.zip (Windows 11)</a>
-      <a class="btn" href="app%20church.html">▶ Open Standalone Web App</a>
-      <a class="btn" href="https://github.com/graceandmercy011/app-church">View on GitHub</a>
+
+    <div class="download-area">
+      <a class="btn-primary" id="download-btn" href="https://github.com/dodavagame-bot/app-church/releases/latest/download/app-church.zip">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 16l-5-5h3V4h4v7h3l-5 5zm-7 4v-2h14v2H5z"/>
+        </svg>
+        Download App Church for Windows 11 (app church.zip)
+      </a>
+      <div class="meta-line" id="release-meta">
+        Includes <code>app church.exe</code>, <code>songs/</code>, <code>bibles/</code>, <code>themes/</code>, and <code>recordings/</code> · Windows 11 (64-bit)
+      </div>
+
+      <div class="coming-soon">
+        <span class="soon-badge">macOS <span class="soon-tag">Coming Soon</span></span>
+        <span class="soon-badge">Linux <span class="soon-tag">Coming Soon</span></span>
+      </div>
+
+      <div class="secondary-links">
+        <a class="btn-ghost" href="https://github.com/dodavagame-bot/app-church/releases">All Releases &amp; Notes</a>
+        <a class="btn-ghost" href="https://github.com/dodavagame-bot/app-church">GitHub Repository</a>
+        <a class="btn-ghost" href="app%20church.html">Preview Web UI</a>
+      </div>
     </div>
+
     <div class="grid">
-      <div class="card"><h3>100% Offline-First</h3><p>Lyrics, bilingual FR/EN Bible lookup, Haitian songbook importer (JSON/CSV/TXT/SQLite 3), and local recording work with zero Wi-Fi.</p></div>
-      <div class="card"><h3>Mirrored HDMI &amp; Stage View</h3><p>Zero-drift mirrored Left &amp; Right Front TVs plus a high-contrast Back Wall Confidence projector with next cue, chords, and clock.</p></div>
-      <div class="card"><h3>OAuth Streaming Accounts</h3><p>Connect YouTube (@graceandmercy011), Facebook, Twitch, Instagram, and TikTok with real system-browser login and encrypted token storage.</p></div>
-      <div class="card"><h3>Live Hardware Diagnostics</h3><p>Green ✓ checkmarks and Red ✗ crosses for cameras, mics/mixers, HDMI displays, and network with one-click Fix / Reconnect buttons.</p></div>
+      <div class="card"><h3>100% Offline-First</h3><p>Lyrics, bilingual FR/EN Bible search, Haitian songbook importer (JSON/CSV/TXT/SQLite 3), and local recording work with no Wi-Fi.</p></div>
+      <div class="card"><h3>Mirrored HDMI Displays</h3><p>Zero-drift mirrored Left &amp; Right Front TVs plus a high-contrast Back Wall Confidence projector with next cue, chords, and clock.</p></div>
+      <div class="card"><h3>Streaming Accounts</h3><p>Connect YouTube (@graceandmercy011), Facebook, Twitch, Instagram, and TikTok via real system-browser sign-in.</p></div>
+      <div class="card"><h3>Live Diagnostics</h3><p>Green ✓ checkmarks and Red ✗ crosses for cameras, mics/mixers, HDMI TVs, and network with one-click Fix / Reconnect.</p></div>
     </div>
+
     <footer>
-      Grace &amp; Mercy Haitian Baptist Church of Tampa · YouTube: @graceandmercy011 · MIT Licensed Software<br>
-      Note: Update the GitHub URLs in <code>docs/index.html</code> to match your repository username/name after pushing.
+      &copy; Grace &amp; Mercy Haitian Baptist Church of Tampa · YouTube: <a href="https://www.youtube.com/@graceandmercy011">@graceandmercy011</a><br>
+      Published automatically via <a href="https://github.com/dodavagame-bot/app-church">github.com/dodavagame-bot/app-church</a>
     </footer>
   </div>
+
+  <script>
+    (function () {
+      const api = 'https://api.github.com/repos/dodavagame-bot/app-church/releases/latest';
+      const pill = document.getElementById('latest-version-text');
+      const meta = document.getElementById('release-meta');
+      fetch(api, { headers: { 'Accept': 'application/vnd.github+json' } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (rel) {
+          if (!rel || !rel.tag_name) return;
+          const date = rel.published_at ? new Date(rel.published_at).toLocaleDateString() : '';
+          const zip = Array.isArray(rel.assets) ? rel.assets.find(function (a) { return a.name === 'app-church.zip'; }) : null;
+          const sizeMB = zip && zip.size ? (zip.size / (1024 * 1024)).toFixed(1) + ' MB' : '';
+          pill.textContent = 'Latest Release: ' + rel.tag_name + (date ? ' · ' + date : '');
+          meta.innerHTML = 'Version <strong>' + rel.tag_name + '</strong>' +
+            (sizeMB ? ' (' + sizeMB + ')' : '') +
+            ' · Includes <code>app church.exe</code>, <code>songs/</code>, <code>bibles/</code>, <code>themes/</code>, <code>recordings/</code>';
+        })
+        .catch(function () {
+          // Graceful fallback when offline or before first release is published
+        });
+    })();
+  </script>
 </body>
 </html>

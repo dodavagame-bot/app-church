@@ -1,13 +1,22 @@
 name: Deploy GitHub Pages
+
 on:
   push:
-    branches: ["main"]
+    branches:
+      - "main"
+  release:
+    types:
+      - published
   workflow_dispatch:
 
 permissions:
   contents: read
   pages: write
   id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -17,11 +26,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Copy app assets to docs/
+
+      - name: Prepare GitHub Pages site
         run: |
           mkdir -p docs/assets
           cp "app church.html" docs/
           cp assets/logo-circle.png docs/assets/
+          touch docs/.nojekyll
+
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
