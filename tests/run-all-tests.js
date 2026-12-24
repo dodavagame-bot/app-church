@@ -570,6 +570,147 @@ test('Connect UI: setup-needed state blocks manual fake-connect; connected state
   assert(html.includes("'✓ Connected · ' + esc(st.handle || p.handle)"), 'Connected platforms must render with their account/channel handle');
 });
 
+console.log('\n4g) Auto-Updater — electron-updater + GitHub Releases (owner orders 2026-12-24)');
+test('Updater config: electron-updater dependency + GitHub publish provider, NSIS identity unchanged', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop', 'package.json'), 'utf8'));
+  assert(pkg.dependencies && pkg.dependencies['electron-updater'],
+    'desktop/package.json must depend on electron-updater');
+  assert.deepStrictEqual(pkg.build.publish,
+    [{ provider: 'github', owner: 'dodavagame-bot', repo: 'app-church' }],
+    'build.publish must point electron-updater at github dodavagame-bot/app-church');
+  assert.strictEqual(pkg.version, '2.0.0', 'Version must stay pinned at 2.0.0');
+  assert.strictEqual(pkg.build.appId, 'com.appchurch.desktop', 'appId must stay com.appchurch.desktop');
+  assert.strictEqual(pkg.build.win.artifactName, 'App-Church-Setup-v${version}.exe',
+    'artifactName must stay App-Church-Setup-v${version}.exe');
+  assert.strictEqual(pkg.build.nsis.oneClick, false, 'NSIS must stay the assisted installer (oneClick=false)');
+});
+
+test('Updater main-process wiring: IPC channels, events, UI-driven download, quitAndInstall', () => {
+  const main = fs.readFileSync(path.join(ROOT, 'desktop', 'main.js'), 'utf8');
+  assert(main.includes("require('electron-updater')"), 'main.js must require electron-updater');
+  for (const ch of ['gm:update-check', 'gm:update-download', 'gm:update-install', 'gm:get-version', 'gm:update-status']) {
+    assert(main.includes(ch), 'main.js missing updater channel: ' + ch);
+  }
+  for (const ev of ['checking-for-update', 'update-available', 'update-not-available', 'download-progress', 'update-downloaded']) {
+    assert(main.includes("'" + ev + "'"), 'main.js missing autoUpdater event: ' + ev);
+  }
+  assert(/autoDownload\s*=\s*false/.test(main), 'autoDownload must be false (the UI drives the download)');
+  assert(/autoInstallOnAppQuit\s*=\s*false/.test(main), 'autoInstallOnAppQuit must be false');
+  assert(main.includes('quitAndInstall(false, true)'),
+    'Install must use quitAndInstall(false, true): guided install + relaunch after');
+  const pre = fs.readFileSync(path.join(ROOT, 'desktop', 'preload.js'), 'utf8');
+  for (const fn of ['checkForUpdates', 'downloadUpdate', 'installUpdate', 'getAppVersion', 'onUpdateStatus']) {
+    assert(pre.includes(fn), 'preload.js missing bridge method: ' + fn);
+  }
+});
+
+test('Updater error mapping: offline vs rate-limited vs no-release vs not-installed are distinct and human', () => {
+  const main = fs.readFileSync(path.join(ROOT, 'desktop', 'main.js'), 'utf8');
+  assert(main.includes('you appear to be offline'), 'Offline error message missing');
+  assert(main.includes('rate-limiting update checks'), 'Rate-limit error message missing (must differ from offline)');
+  assert(main.includes('No published release was found'), 'No-release error message missing');
+  assert(main.includes('running unpacked'), 'Not-installed fallback message missing');
+  assert(main.includes('app-update\\.yml') || main.includes('app-update.yml'),
+    'Error mapper must detect the missing app-update.yml (unpacked/portable) case');
+  assert(main.includes('updaterErrorInfo'), 'main.js must route updater errors through updaterErrorInfo');
+});
+
+test('Updater UI: status-bar button + status line + settings entry, identical in both HTML copies', () => {
+  const docsHtml = fs.readFileSync(path.join(ROOT, 'docs', 'app church.html'), 'utf8');
+  assert.strictEqual(docsHtml, html, 'docs/app church.html must stay byte-identical to app church.html');
+  for (const id of ['btn-check-updates', 'update-status', 'status-version', 'btn-check-updates-settings', 'settings-update-status', 'settings-version']) {
+    assert(html.includes(`id="${id}"`), 'Missing updater UI element: ' + id);
+  }
+  assert(html.includes('Check for Updates'), 'Update button label missing');
+  assert(html.includes('Restart & Install'), 'Ready-to-install button state missing');
+  assert(html.includes('App Church v2.0.0'), 'Current version must be shown in the status bar');
+  assert(html.includes('onUpdateStatus'), 'Renderer must subscribe to updater status events');
+  assert(html.includes('installed Windows app'), 'Browser/no-bridge fallback message missing');
+});
+
+test('Updater pipeline: build-windows.yml uploads latest.yml + blockmap to Release v2.0.0', () => {
+  const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-windows.yml'), 'utf8');
+  assert(wf.includes('desktop/dist/latest.yml'), 'Workflow must upload desktop/dist/latest.yml (updater metadata)');
+  assert(wf.includes('*.exe.blockmap'), 'Workflow must upload the installer .exe.blockmap');
+  assert(wf.includes('gh release upload v2.0.0'), 'Workflow must still attach assets to Release v2.0.0');
+  assert(wf.includes('--clobber'), 'Release upload must keep --clobber');
+  assert(wf.includes('$yml = "desktop/dist/latest.yml"') && /was not produced by electron-builder/.test(wf) && /in-app updater depends on latest\.yml/.test(wf),
+    'Workflow must fail clearly if latest.yml is missing');
+});
+
+console.log('\n4h) SEO, Pages Landing Page & Stable Download Alias (owner orders 2026-12-24)');
+const ALIAS_URL = 'https://github.com/dodavagame-bot/app-church/releases/latest/download/App-Church-Setup.exe';
+const PAGES_URL = 'https://dodavagame-bot.github.io/app-church/';
+
+test('README: H1 "App Church Dodava" + alias download link at the very top', () => {
+  const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+  const lines = readme.split('\n').filter(l => l.trim().length > 0);
+  assert.strictEqual(lines[0].trim(), '# App Church Dodava', 'README must start with the H1 "# App Church Dodava"');
+  assert(readme.includes('App Church Dodava — Free church presentation software for Windows 11.'),
+    'README missing the one-line description');
+  const aliasIdx = readme.indexOf(ALIAS_URL);
+  assert(aliasIdx > -1, 'README missing the stable alias download URL');
+  assert(aliasIdx < readme.indexOf('## Install'), 'Alias download link must sit at the top, before the Install section');
+  assert(readme.includes('Download Latest Windows Installer'), 'README missing the prominent download heading');
+  assert(readme.includes('https://github.com/dodavagame-bot/app-church/releases/download/v2.0.0/App-Church-Setup-v2.0.0.exe'),
+    'README missing the direct versioned v2.0.0 installer link');
+  assert(readme.includes('More info'), 'README install steps must include the SmartScreen "More info" note');
+  assert(!/app-church\.zip/.test(readme), 'README must not link the retired app-church.zip asset');
+});
+
+test('Pages landing page (docs/index.html): SEO title, meta description, OG tags', () => {
+  const page = fs.readFileSync(path.join(ROOT, 'docs', 'index.html'), 'utf8');
+  assert(page.includes('<title>App Church Dodava - Download</title>'), 'Landing page <title> wrong');
+  assert(page.includes('<meta name="description" content="App Church Dodava — free church presentation software for Windows 11.'),
+    'Landing page meta description missing/wrong');
+  assert(page.includes('<meta property="og:title" content="App Church Dodava - Download">'), 'og:title missing/wrong');
+  assert(page.includes('<meta property="og:type" content="website">'), 'og:type missing');
+  assert(page.includes('<meta property="og:url" content="' + PAGES_URL + '">'), 'og:url missing/wrong');
+  assert(page.includes('<meta property="og:image" content="' + PAGES_URL + 'assets/logo-circle.png">'), 'og:image missing/wrong');
+  assert(/<meta property="og:description" content="App Church Dodava/.test(page), 'og:description missing');
+  assert(!/<script[^>]+src\s*=\s*["']https?:/i.test(page) && !/<link[^>]+href\s*=\s*["']https?:/i.test(page),
+    'Landing page must be standalone (no external CSS/JS dependencies)');
+});
+
+test('Pages landing page: big Download button uses the alias URL; version auto-fills with fallback', () => {
+  const page = fs.readFileSync(path.join(ROOT, 'docs', 'index.html'), 'utf8');
+  assert(page.includes('href="' + ALIAS_URL + '"'), 'Download button must point at the stable alias URL');
+  assert(page.includes('Download for Windows'), 'Big "Download for Windows" button label missing');
+  assert(!page.includes('releases/latest/download/app-church.zip'), 'Landing page must not link the retired app-church.zip asset');
+  assert(page.includes('https://api.github.com/repos/dodavagame-bot/app-church/releases/latest'),
+    'Version line must fetch the latest release from the GitHub API');
+  assert(page.includes('Latest version: v2.0.0'), 'Static fallback "Latest version: v2.0.0" missing');
+  assert(page.includes('tag_name'), 'Version script must display the release tag_name');
+  assert(page.includes('https://github.com/dodavagame-bot/app-church/releases'), '"View all releases" link missing');
+  assert(page.includes('More info'), 'Install steps must include the SmartScreen "More info" note');
+});
+
+test('docs/robots.txt + docs/sitemap.xml target the Pages root', () => {
+  const robots = fs.readFileSync(path.join(ROOT, 'docs', 'robots.txt'), 'utf8');
+  assert(/User-agent:\s*\*/.test(robots) && /Allow:\s*\//.test(robots), 'robots.txt must allow all crawlers');
+  assert(robots.includes('Sitemap: ' + PAGES_URL + 'sitemap.xml'), 'robots.txt must reference the sitemap URL');
+  const sitemap = fs.readFileSync(path.join(ROOT, 'docs', 'sitemap.xml'), 'utf8');
+  assert(sitemap.includes('<loc>' + PAGES_URL + '</loc>'), 'sitemap.xml must list the Pages root URL');
+  assert(sitemap.includes('<changefreq>monthly</changefreq>'), 'sitemap.xml changefreq must be monthly');
+  assert(sitemap.includes('<priority>1.0</priority>'), 'sitemap.xml priority must be 1.0');
+});
+
+test('Workflow: stable alias App-Church-Setup.exe copied + uploaded, latest.yml steps intact', () => {
+  const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-windows.yml'), 'utf8');
+  assert(wf.includes('App-Church-Setup-v*.exe'), 'Alias step must find the versioned installer by pattern (no hardcoded version)');
+  assert(/Copy-Item[^\n]*App-Church-Setup\.exe/.test(wf), 'Alias step must Copy-Item to App-Church-Setup.exe');
+  assert(wf.includes('desktop/dist/App-Church-Setup.exe'), 'Alias must be in the artifact + release upload lists');
+  const ghLine = wf.split('\n').find(l => l.includes('gh release upload')) || wf;
+  assert(wf.includes('"desktop/dist/App-Church-Setup.exe"'), 'gh release upload must include the alias asset');
+  assert(wf.includes('desktop/dist/latest.yml') && wf.includes('*.exe.blockmap'),
+    'latest.yml + blockmap steps from the updater round must stay intact');
+  assert(!/(Set-Content|Add-Content|Out-File)[^\n]*latest\.yml/.test(wf),
+    'Workflow must never edit latest.yml contents (electron-builder generates it; the alias stays out of it)');
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop', 'package.json'), 'utf8'));
+  assert.strictEqual(pkg.build.win.artifactName, 'App-Church-Setup-v${version}.exe',
+    'electron-builder win.artifactName must stay versioned (updater depends on it)');
+});
+
 console.log('\n5) Licensing & Branding Checks');
 test('Contains Grace and Mercy Tampa branding, ICO icon, folders & 5 platforms', () => {
   assert(html.includes('Grace &amp; Mercy Haitian Baptist Church'), 'Missing full church branding');
