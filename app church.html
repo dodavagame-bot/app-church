@@ -261,14 +261,15 @@
   .dev-mark.bad { color: var(--live); }
   .dev-mark.warn { color: var(--warn); }
 
-  /* ===== CENTER STAGE (3 LIVE MONITORS: CAMERA + PREVIEW + PROGRAM) ===== */
+  /* ===== CENTER STAGE (2 LARGE TILES: CAMERA FEED + LIVE PREVIEW) ===== */
   .stage {
     display: flex; flex-direction: column; min-height: 0; min-width: 0;
     background: var(--bg-0); padding: 9px; gap: 8px; overflow: hidden;
   }
-  .monitors-3 {
-    display: grid; grid-template-columns: 0.9fr 1fr 1fr; gap: 8px; flex-shrink: 0;
+  .monitors-2 {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: 0 0 auto; align-items: start; min-height: 0;
   }
+  .monitors-2 .monitor-screen { aspect-ratio: 16 / 9; min-height: 0; }
   .monitor-card {
     background: var(--bg-1); border-radius: var(--radius);
     border: 1px solid var(--border); overflow: hidden;
@@ -276,7 +277,6 @@
   }
   .monitor-card.cam-card { border-color: #3f3f4e; }
   .monitor-card.preview-card { border-color: rgba(16,185,129,.65); }
-  .monitor-card.live-card { border-color: rgba(239,68,68,.75); box-shadow: 0 0 18px rgba(239,68,68,.10); }
   .monitor-bar {
     display: flex; align-items: center; justify-content: space-between;
     padding: 4px 8px; background: var(--bg-2); font-size: 10.5px; font-weight: 700;
@@ -299,32 +299,23 @@
   .tg { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
   .vdiv { width: 1px; height: 22px; background: var(--border); margin: 0 2px; }
 
-  /* Slide Deck */
-  .deck-wrap {
-    flex: 1; min-height: 0; background: var(--bg-1);
-    border: 1px solid var(--border); border-radius: var(--radius);
-    display: flex; flex-direction: column; overflow: hidden;
-  }
-  .deck-head {
-    padding: 6px 10px; border-bottom: 1px solid var(--border);
-    background: var(--bg-2); display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  }
-  .deck-grid {
-    flex: 1; overflow-y: auto; padding: 8px;
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-    gap: 7px; align-content: start;
-  }
-  .slide-tile {
-    background: var(--bg-2); border: 1.5px solid var(--border);
-    border-radius: var(--radius-sm); padding: 8px; cursor: pointer;
-    display: flex; flex-direction: column; gap: 4px; min-height: 86px;
-  }
-  .slide-tile:hover { border-color: var(--border-bright); }
-  .slide-tile.is-preview { border-color: var(--preview); background: var(--preview-soft); }
-  .slide-tile.is-live { border-color: var(--live); background: var(--live-soft); }
-  .slide-tile-label { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--gold); display: flex; justify-content: space-between; }
-  .slide-tile-text { font-size: 11.5px; color: var(--text-0); line-height: 1.38; white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-  .slide-tile-sub { font-size: 10px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Bible Browser (two-column: books | chapters + verses) */
+  .bible-testament-filter { display: flex; flex-direction: column; gap: 4px; padding: 7px 8px; background: var(--bg-2); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+  .bible-testament-filter label { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; color: var(--text-0); cursor: pointer; }
+  .bible-browser { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 7px; flex: 1; min-height: 0; }
+  .bible-col { display: flex; flex-direction: column; min-height: 0; background: var(--bg-1); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+  .bible-col-head { padding: 4px 8px; background: var(--bg-2); font-size: 10px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--gold); border-bottom: 1px solid var(--border); }
+  .bible-list { flex: 1; overflow-y: auto; padding: 4px; min-height: 0; }
+  .bible-book-item { padding: 5px 7px; font-size: 12px; color: var(--text-0); border-radius: 4px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bible-book-item:hover { background: var(--bg-2); }
+  .bible-book-item.selected { background: var(--gold-soft); color: var(--gold); font-weight: 700; }
+  .bible-num-grid { display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; align-content: flex-start; overflow-y: auto; min-height: 0; }
+  #bible-chapter-list { flex: 0 1 36%; }
+  #bible-verse-list { flex: 1 1 auto; }
+  .bible-num { min-width: 30px; text-align: center; padding: 4px 0; font-size: 11.5px; font-weight: 600; color: var(--text-0); background: var(--bg-2); border: 1px solid var(--border); border-radius: 4px; cursor: pointer; }
+  .bible-num:hover { border-color: var(--border-bright); }
+  .bible-num.selected { background: var(--gold); color: #14100a; border-color: var(--gold); }
+  .bible-num.has-data { border-color: rgba(201,162,94,.55); }
 
   /* Theme Cards */
   .theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -416,7 +407,6 @@
 </style>
 </head>
 <body>
-
 <!-- ==================== STARTUP SPLASH SCREEN ==================== -->
 <div id="splash" title="Click to skip">
   <img class="splash-logo" src="data:image/png;base64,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" alt="Grace and Mercy Haitian Baptist Church">
@@ -470,38 +460,13 @@
     <!-- LEFT SIDEBAR -->
     <aside class="panel">
       <div class="tabs">
-        <button class="tab active" data-ltab="agenda">Service</button>
-        <button class="tab" data-ltab="songs">Songs</button>
+        <button class="tab active" data-ltab="songs">Songs</button>
         <button class="tab" data-ltab="bible">Bible</button>
         <button class="tab" data-ltab="themes">Themes</button>
-        <button class="tab" data-ltab="media">Media</button>
-      </div>
-
-      <!-- Service Agenda -->
-      <div id="ltab-agenda" class="grow" style="display:flex;flex-direction:column;min-height:0;">
-        <div class="panel-head">
-          <div class="row-between">
-            <strong style="font-size:12px;">Order of Service</strong>
-            <div class="row">
-              <button class="btn xs" id="btn-add-announcement">+ Slide</button>
-              <button class="btn xs" id="btn-save-service">Save</button>
-              <button class="btn xs" id="btn-export-service">Export</button>
-            </div>
-          </div>
-          <div class="tiny muted">Click to preview · Double-click to send Live</div>
-        </div>
-        <div class="panel-body" id="agenda-list"></div>
-        <div class="panel-foot row-between">
-          <span class="tiny muted" id="agenda-count">0 items</span>
-          <div class="row">
-            <button class="btn xs ghost" id="btn-import-service">Load JSON</button>
-            <button class="btn xs danger" id="btn-clear-agenda">Clear</button>
-          </div>
-        </div>
       </div>
 
       <!-- Songs -->
-      <div id="ltab-songs" class="grow hidden" style="display:flex;flex-direction:column;min-height:0;">
+      <div id="ltab-songs" class="grow" style="display:flex;flex-direction:column;min-height:0;">
         <div class="panel-head">
           <input id="song-search" class="input" placeholder="Search title, #number, lyrics..." autocomplete="off">
           <div class="row">
@@ -535,7 +500,25 @@
             <button class="btn xs" id="btn-import-bible">Import Bible</button>
           </div>
         </div>
-        <div class="panel-body" id="bible-results"></div>
+        <div class="panel-body" style="display:flex;flex-direction:column;gap:6px;">
+          <div class="bible-testament-filter" role="radiogroup" aria-label="Testament / Testament">
+            <label><input type="radio" name="bible-testament" id="bible-filter-ot" value="OT" checked> Old Testament / Ancien Testament</label>
+            <label><input type="radio" name="bible-testament" id="bible-filter-nt" value="NT"> New Testament / Nouveau Testament</label>
+          </div>
+          <div class="bible-browser">
+            <div class="bible-col">
+              <div class="bible-col-head">Livres · Books</div>
+              <div id="bible-book-list" class="bible-list"></div>
+            </div>
+            <div class="bible-col">
+              <div class="bible-col-head">Chapitres · Chapters</div>
+              <div id="bible-chapter-list" class="bible-num-grid"></div>
+              <div class="bible-col-head">Versets · Verses</div>
+              <div id="bible-verse-list" class="bible-num-grid"></div>
+            </div>
+          </div>
+          <div id="bible-results"></div>
+        </div>
         <div class="panel-foot"><span class="tiny muted" id="bible-stats">Public Domain KJV 1769 &amp; LSG 1910</span></div>
       </div>
 
@@ -561,21 +544,12 @@
         <div class="panel-body"><div class="theme-grid" id="theme-grid"></div></div>
       </div>
 
-      <!-- Media -->
-      <div id="ltab-media" class="grow hidden" style="display:flex;flex-direction:column;min-height:0;">
-        <div class="panel-head">
-          <div class="row-between"><strong style="font-size:12px;">Backdrop &amp; Media</strong><button class="btn xs brand" id="btn-add-media">+ Add</button></div>
-          <div class="dropzone" id="media-dropzone">Drop PNG/JPG/WebP or MP4/WebM loops</div>
-        </div>
-        <div class="panel-body" id="media-list"></div>
-        <div class="panel-foot row-between"><button class="btn xs" id="btn-clear-backdrop">Use Theme Logo</button><span class="tiny muted" id="media-count">0 assets</span></div>
-      </div>
     </aside>
 
     <!-- CENTER BROADCAST STAGE -->
     <main class="stage">
-      <!-- 3 LIVE MONITORS: DIRECT CAMERA PREVIEW + PREVIEW + LIVE/PROGRAM -->
-      <section class="monitors-3">
+      <!-- 2 LARGE TILES: CAMERA FEED (LEFT) + LIVE PREVIEW (RIGHT) -->
+      <section class="monitors-2">
         <div class="monitor-card cam-card">
           <div class="monitor-bar">
             <span style="color:var(--gold);">● CAMERA FEED</span>
@@ -593,20 +567,15 @@
 
         <div class="monitor-card preview-card">
           <div class="monitor-bar">
-            <span style="color:#34d399;">● PREVIEW</span>
+            <span style="color:#34d399;">● LIVE PREVIEW</span>
             <span id="preview-meta" class="muted tiny" style="font-weight:500;">Idle</span>
           </div>
           <div class="monitor-screen"><canvas id="preview-canvas" width="640" height="360"></canvas></div>
         </div>
-
-        <div class="monitor-card live-card">
-          <div class="monitor-bar">
-            <span style="color:#f87171;">● LIVE / PROGRAM</span>
-            <span id="live-meta" class="muted tiny" style="font-weight:500;">Idle — Grace &amp; Mercy</span>
-          </div>
-          <div class="monitor-screen"><canvas id="program-canvas" width="1280" height="720"></canvas></div>
-        </div>
       </section>
+      <!-- Offscreen program render target (NOT a visible panel): keeps local recording
+           and the mirrored HDMI program feed running after the program tile removal. -->
+      <canvas id="program-canvas" width="1280" height="720" style="display:none;" aria-hidden="true"></canvas>
 
       <!-- TRANSPORT & MASTER GO-LIVE CONTROLS -->
       <section class="transport">
@@ -618,6 +587,10 @@
           <button class="btn gold-btn sm" id="btn-idle" title="L">Idle / Dove</button>
           <button class="btn sm" id="btn-clear-text" title="C">Clear Text</button>
           <button class="btn sm" id="btn-blackout" title="B">Blackout</button>
+          <div class="vdiv"></div>
+          <input id="stage-cue-input" class="input" style="width:185px;padding:3px 7px;font-size:11px;" placeholder="Back Wall cue (private)...">
+          <button class="btn xs" id="btn-send-cue">Cue</button>
+          <button class="btn xs hidden" id="btn-clear-cue">Clear</button>
         </div>
 
         <div class="tg">
@@ -634,22 +607,6 @@
         </div>
       </section>
 
-      <!-- SLIDE DECK -->
-      <section class="deck-wrap">
-        <div class="deck-head">
-          <div class="row" style="min-width:0;">
-            <strong id="deck-title" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Selected Item</strong>
-            <span id="deck-badge" class="badge">0 SLIDES</span>
-          </div>
-          <div class="row">
-            <button class="btn xs" id="btn-deck-to-agenda">+ Agenda</button>
-            <input id="stage-cue-input" class="input" style="width:185px;padding:3px 7px;font-size:11px;" placeholder="Back Wall cue (private)...">
-            <button class="btn xs" id="btn-send-cue">Cue</button>
-            <button class="btn xs hidden" id="btn-clear-cue">Clear</button>
-          </div>
-        </div>
-        <div class="deck-grid" id="deck-grid"></div>
-      </section>
     </main>
 
     <!-- RIGHT CONTROL PANEL -->
@@ -721,12 +678,8 @@
       <div id="rtab-outputs" class="panel-body hidden">
         <div class="card">
           <div class="card-title">Mirrored Front TVs (HDMI) <span id="sync-state-badge" class="badge">WAIT</span></div>
-          <div class="tiny muted">Left &amp; Right TVs receive identical output with zero split-screen drift.</div>
-          <div class="row">
-            <button class="btn sm brand grow" id="btn-open-front-left">Left TV</button>
-            <button class="btn sm brand grow" id="btn-open-front-right">Right TV</button>
-          </div>
-          <button class="btn sm" id="btn-open-dual-front">Open Both Front TVs</button>
+          <div class="tiny muted">ONE mirrored program feed drives BOTH front TVs: the exact same verse &amp; lyrics image, at the same time, with zero split-screen drift. There is no separate Left/Right content. For a hardware mirror, also set Windows → Settings → Display → Multiple displays → <strong>Duplicate</strong> (or press Win+P → Duplicate) so both HDMI TVs clone the identical image.</div>
+          <button class="btn sm brand" id="btn-open-dual-front" style="width:100%;">Open Both Front TVs — Mirrored</button>
         </div>
 
         <div class="card">
@@ -802,14 +755,14 @@
 
 <div id="modal-import" class="modal-backdrop">
   <div class="modal">
-    <div class="modal-head"><h2>Local Importer — Songs, Bibles, SQLite &amp; Media</h2><button class="btn sm" data-close="modal-import">✕</button></div>
+    <div class="modal-head"><h2>Local Importer — Songs, Bibles &amp; SQLite</h2><button class="btn sm" data-close="modal-import">✕</button></div>
     <div class="modal-body">
-      <div class="honesty-note">No copyrighted Bibles or Haitian songbooks are hardcoded. Import your own licensed or public-domain JSON, CSV, TXT/ChordPro, or SQLite 3 files locally (zero cloud upload).</div>
+      <div class="honesty-note">The full Bible (KJV + LSG 1910, public domain) and the complete cesperance.com song library are bundled locally in this app. You can also import your own licensed or public-domain JSON, CSV, TXT/ChordPro, or SQLite 3 files locally (zero cloud upload).</div>
       <div class="dropzone" id="modal-dropzone" style="padding:22px;">
         <div style="font-size:13.5px;font-weight:700;color:var(--text-0);">Click or Drop Files Here</div>
-        <div class="tiny muted"><code>.json</code> · <code>.csv/.tsv</code> · <code>.txt/.pro</code> · <code>.sqlite/.db</code> · <code>.png/.jpg/.webp/.mp4/.webm/.mp3</code></div>
+        <div class="tiny muted"><code>.json</code> · <code>.csv/.tsv</code> · <code>.txt/.pro</code> · <code>.sqlite/.db</code></div>
       </div>
-      <input type="file" id="universal-file-input" multiple class="hidden" accept=".json,.csv,.tsv,.txt,.pro,.cho,.sqlite,.db,.sqlite3,.png,.jpg,.jpeg,.webp,.gif,.mp4,.webm,.mp3,.wav,.m4a,.ogg">
+      <input type="file" id="universal-file-input" multiple class="hidden" accept=".json,.csv,.tsv,.txt,.pro,.cho,.sqlite,.db,.sqlite3">
       <div class="row">
         <input id="import-book-name" class="input grow" value="Imported Haitian Songbook" placeholder="Default Book / Pack Name">
         <select id="import-lang-default" class="select" style="width:120px;"><option value="HT/FR">Lang: HT/FR</option><option value="FR">Lang: FR</option><option value="EN">Lang: EN</option><option value="HT">Lang: HT</option></select>
@@ -893,6 +846,8 @@
 
 <div id="toasts"></div>
 
+<script src="bibles/bible-data.js"></script>
+<script src="songs/songs-data.js"></script>
 <script id="gm-core-engine">
 (function(root) {
   'use strict';
@@ -991,33 +946,12 @@
 
   // Strictly Public Domain (KJV 1769, Louis Segond 1910) & CC0 original starter samples.
   const GM_PUBLIC_DOMAIN_DATA = {
-    verses: [
-      { translation: 'KJV (PD)', language: 'EN', book: 'Psalms', chapter: 23, verse: 1, text: 'The LORD is my shepherd; I shall not want.' },
-      { translation: 'KJV (PD)', language: 'EN', book: 'Psalms', chapter: 23, verse: 2, text: 'He maketh me to lie down in green pastures: he leadeth me beside the still waters.' },
-      { translation: 'KJV (PD)', language: 'EN', book: 'Psalms', chapter: 23, verse: 3, text: 'He restoreth my soul: he leadeth me in the paths of righteousness for his name\'s sake.' },
-      { translation: 'KJV (PD)', language: 'EN', book: 'Psalms', chapter: 23, verse: 4, text: 'Yea, though I walk through the valley of the shadow of death, I will fear no evil: for thou art with me; thy rod and thy staff they comfort me.' },
-      { translation: 'KJV (PD)', language: 'EN', book: 'John', chapter: 3, verse: 16, text: 'For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.' },
-      { translation: 'KJV (PD)', language: 'EN', book: 'John', chapter: 3, verse: 17, text: 'For God sent not his Son into the world to condemn the world; but that the world through him might be saved.' },
-      { translation: 'KJV (PD)', language: 'EN', book: 'Proverbs', chapter: 3, verse: 5, text: 'Trust in the LORD with all thine heart; and lean not unto thine own understanding.' },
-      { translation: 'KJV (PD)', language: 'EN', book: 'Proverbs', chapter: 3, verse: 6, text: 'In all thy ways acknowledge him, and he shall direct thy paths.' },
-      { translation: 'KJV (PD)', language: 'EN', book: 'Isaiah', chapter: 41, verse: 10, text: 'Fear thou not; for I am with thee: be not dismayed; for I am thy God: I will strengthen thee; yea, I will help thee; yea, I will uphold thee with the right hand of my righteousness.' },
-      { translation: 'KJV (PD)', language: 'EN', book: 'Romans', chapter: 8, verse: 28, text: 'And we know that all things work together for good to them that love God, to them who are the called according to his purpose.' },
-      { translation: 'KJV (PD)', language: 'EN', book: 'Philippians', chapter: 4, verse: 6, text: 'Be careful for nothing; but in every thing by prayer and supplication with thanksgiving let your requests be made known unto God.' },
-      { translation: 'KJV (PD)', language: 'EN', book: 'Philippians', chapter: 4, verse: 7, text: 'And the peace of God, which passeth all understanding, shall keep your hearts and minds through Christ Jesus.' },
-
-      { translation: 'LSG 1910 (PD)', language: 'FR', book: 'Psaumes', chapter: 23, verse: 1, text: 'L\'Éternel est mon berger: je ne manquerai de rien.' },
-      { translation: 'LSG 1910 (PD)', language: 'FR', book: 'Psaumes', chapter: 23, verse: 2, text: 'Il me fait reposer dans de verts pâturages, Il me dirige près des eaux paisibles.' },
-      { translation: 'LSG 1910 (PD)', language: 'FR', book: 'Psaumes', chapter: 23, verse: 3, text: 'Il restaure mon âme, Il me conduit dans les sentiers de la justice, A cause de son nom.' },
-      { translation: 'LSG 1910 (PD)', language: 'FR', book: 'Psaumes', chapter: 23, verse: 4, text: 'Quand je marche dans la vallée de l\'ombre de la mort, Je ne crains aucun mal, car tu es avec moi: Ta houlette et ton bâton me rassurent.' },
-      { translation: 'LSG 1910 (PD)', language: 'FR', book: 'Jean', chapter: 3, verse: 16, text: 'Car Dieu a tant aimé le monde qu\'il a donné son Fils unique, afin que quiconque croit en lui ne périsse point, mais qu\'il ait la vie éternelle.' },
-      { translation: 'LSG 1910 (PD)', language: 'FR', book: 'Jean', chapter: 3, verse: 17, text: 'Dieu, en effet, n\'a pas envoyé son Fils dans le monde pour qu\'il juge le monde, mais pour que le monde soit sauvé par lui.' },
-      { translation: 'LSG 1910 (PD)', language: 'FR', book: 'Proverbes', chapter: 3, verse: 5, text: 'Confie-toi en l\'Éternel de tout ton cœur, Et ne t\'appuie pas sur ta sagesse;' },
-      { translation: 'LSG 1910 (PD)', language: 'FR', book: 'Proverbes', chapter: 3, verse: 6, text: 'Reconnais-le dans toutes tes voies, Et il aplanira tes sentiers.' },
-      { translation: 'LSG 1910 (PD)', language: 'FR', book: 'Ésaïe', chapter: 41, verse: 10, text: 'Ne crains rien, car je suis avec toi; Ne promène pas des regards inquiets, car je suis ton Dieu; Je te fortifie, je viens à ton secours, Je te soutiens de ma droite triomphante.' },
-      { translation: 'LSG 1910 (PD)', language: 'FR', book: 'Romains', chapter: 8, verse: 28, text: 'Nous savons, du reste, que toutes choses concourent au bien de ceux qui aiment Dieu, de ceux qui sont appelés selon son dessein.' },
-      { translation: 'LSG 1910 (PD)', language: 'FR', book: 'Philippiens', chapter: 4, verse: 6, text: 'Ne vous inquiétez de rien; mais en toute chose faites connaître vos besoins à Dieu par des prières et des supplications, avec des actions de grâces.' },
-      { translation: 'LSG 1910 (PD)', language: 'FR', book: 'Philippiens', chapter: 4, verse: 7, text: 'Et la paix de Dieu, qui surpasse toute intelligence, gardera vos cœurs et vos pensées en Jésus Christ.' }
-    ],
+    // The seed list itself stays empty: the FULL real Bible (KJV + LSG 1910,
+    // 31,216 references) ships bundled in bibles/bible-data.js as
+    // window.GM_BUNDLED_BIBLE and is wired into the library at startup by the
+    // studio script (bundledVerseRecords), so every book/chapter/verse loads
+    // immediately with no manual import. User imports still work on top of it.
+    verses: [],
     songs: [
       {
         id: 'pd-amazing-grace',
@@ -1047,32 +981,79 @@
         ]
       }
     ],
-    agenda: [
-      {
-        id: 'ag-welcome',
-        type: 'announcement',
-        title: 'Welcome — Grace and Mercy',
-        meta: 'Service Intro',
-        slides: [
-          { label: 'Welcome', text: 'Grace & Mercy Haitian Baptist Church of Tampa\nBring the Gospel to Your Door.', sub: 'Please silence your phone and prepare your heart for worship' },
-          { label: 'Announcements', text: 'Community Prayer & Bible Study\nWednesday at 7:00 PM', sub: 'All families welcome — invite a neighbor!' }
-        ]
-      },
-      { id: 'ag-song-1', type: 'song', refId: 'pd-amazing-grace', title: 'Amazing Grace (PD)', meta: 'Public Domain Hymns · Key G' },
-      { id: 'ag-song-2', type: 'song', refId: 'cc0-grace-mercy-welcome', title: 'Gras ak Mizèrikòd — Welcome Call (CC0)', meta: 'HT/FR · Key C' },
-      {
-        id: 'ag-scripture-1',
-        type: 'scripture',
-        title: 'Psalms 23:1–3 / Psaumes 23:1–3',
-        meta: 'KJV (PD) + LSG 1910 (PD)',
-        slides: [
-          { label: 'Psalms 23:1', text: 'The LORD is my shepherd; I shall not want.', sub: 'Psaumes 23:1 — L\'Éternel est mon berger: je ne manquerai de rien.' },
-          { label: 'Psalms 23:2', text: 'He maketh me to lie down in green pastures: he leadeth me beside the still waters.', sub: 'Psaumes 23:2 — Il me fait reposer dans de verts pâturages, Il me dirige près des eaux paisibles.' },
-          { label: 'Psalms 23:3', text: 'He restoreth my soul: he leadeth me in the paths of righteousness for his name\'s sake.', sub: 'Psaumes 23:3 — Il restaure mon âme, Il me conduit dans les sentiers de la justice, A cause de son nom.' }
-        ]
-      }
-    ]
+    agenda: []
   };
+
+  // Canonical 66-book Bible table — real Bible books ONLY (39 Old Testament / 27 New Testament).
+  // fr = French book name as displayed in the Bible browser; chapters = number of chapters in the book.
+  const BIBLE_BOOKS_66 = [
+    { en: 'Genesis', fr: 'Genèse', chapters: 50, testament: 'OT' },
+    { en: 'Exodus', fr: 'Exode', chapters: 40, testament: 'OT' },
+    { en: 'Leviticus', fr: 'Lévitique', chapters: 27, testament: 'OT' },
+    { en: 'Numbers', fr: 'Nombres', chapters: 36, testament: 'OT' },
+    { en: 'Deuteronomy', fr: 'Deutéronome', chapters: 34, testament: 'OT' },
+    { en: 'Joshua', fr: 'Josué', chapters: 24, testament: 'OT' },
+    { en: 'Judges', fr: 'Juges', chapters: 21, testament: 'OT' },
+    { en: 'Ruth', fr: 'Ruth', chapters: 4, testament: 'OT' },
+    { en: '1 Samuel', fr: '1 Samuel', chapters: 31, testament: 'OT' },
+    { en: '2 Samuel', fr: '2 Samuel', chapters: 24, testament: 'OT' },
+    { en: '1 Kings', fr: '1 Rois', chapters: 22, testament: 'OT' },
+    { en: '2 Kings', fr: '2 Rois', chapters: 25, testament: 'OT' },
+    { en: '1 Chronicles', fr: '1 Chroniques', chapters: 29, testament: 'OT' },
+    { en: '2 Chronicles', fr: '2 Chroniques', chapters: 36, testament: 'OT' },
+    { en: 'Ezra', fr: 'Esdras', chapters: 10, testament: 'OT' },
+    { en: 'Nehemiah', fr: 'Néhémie', chapters: 13, testament: 'OT' },
+    { en: 'Esther', fr: 'Esther', chapters: 10, testament: 'OT' },
+    { en: 'Job', fr: 'Job', chapters: 42, testament: 'OT' },
+    { en: 'Psalms', fr: 'Psaumes', chapters: 150, testament: 'OT' },
+    { en: 'Proverbs', fr: 'Proverbes', chapters: 31, testament: 'OT' },
+    { en: 'Ecclesiastes', fr: 'Ecclésiaste', chapters: 12, testament: 'OT' },
+    { en: 'Song of Solomon', fr: 'Cantique des cantiques', chapters: 8, testament: 'OT' },
+    { en: 'Isaiah', fr: 'Ésaïe', chapters: 66, testament: 'OT' },
+    { en: 'Jeremiah', fr: 'Jérémie', chapters: 52, testament: 'OT' },
+    { en: 'Lamentations', fr: 'Lamentations', chapters: 5, testament: 'OT' },
+    { en: 'Ezekiel', fr: 'Ézéchiel', chapters: 48, testament: 'OT' },
+    { en: 'Daniel', fr: 'Daniel', chapters: 12, testament: 'OT' },
+    { en: 'Hosea', fr: 'Osée', chapters: 14, testament: 'OT' },
+    { en: 'Joel', fr: 'Joël', chapters: 3, testament: 'OT' },
+    { en: 'Amos', fr: 'Amos', chapters: 9, testament: 'OT' },
+    { en: 'Obadiah', fr: 'Abdias', chapters: 1, testament: 'OT' },
+    { en: 'Jonah', fr: 'Jonas', chapters: 4, testament: 'OT' },
+    { en: 'Micah', fr: 'Michée', chapters: 7, testament: 'OT' },
+    { en: 'Nahum', fr: 'Nahum', chapters: 3, testament: 'OT' },
+    { en: 'Habakkuk', fr: 'Habacuc', chapters: 3, testament: 'OT' },
+    { en: 'Zephaniah', fr: 'Sophonie', chapters: 3, testament: 'OT' },
+    { en: 'Haggai', fr: 'Aggée', chapters: 2, testament: 'OT' },
+    { en: 'Zechariah', fr: 'Zacharie', chapters: 14, testament: 'OT' },
+    { en: 'Malachi', fr: 'Malachie', chapters: 4, testament: 'OT' },
+    { en: 'Matthew', fr: 'Matthieu', chapters: 28, testament: 'NT' },
+    { en: 'Mark', fr: 'Marc', chapters: 16, testament: 'NT' },
+    { en: 'Luke', fr: 'Luc', chapters: 24, testament: 'NT' },
+    { en: 'John', fr: 'Jean', chapters: 21, testament: 'NT' },
+    { en: 'Acts', fr: 'Actes', chapters: 28, testament: 'NT' },
+    { en: 'Romans', fr: 'Romains', chapters: 16, testament: 'NT' },
+    { en: '1 Corinthians', fr: '1 Corinthiens', chapters: 16, testament: 'NT' },
+    { en: '2 Corinthians', fr: '2 Corinthiens', chapters: 13, testament: 'NT' },
+    { en: 'Galatians', fr: 'Galates', chapters: 6, testament: 'NT' },
+    { en: 'Ephesians', fr: 'Éphésiens', chapters: 6, testament: 'NT' },
+    { en: 'Philippians', fr: 'Philippiens', chapters: 4, testament: 'NT' },
+    { en: 'Colossians', fr: 'Colossiens', chapters: 4, testament: 'NT' },
+    { en: '1 Thessalonians', fr: '1 Thessaloniciens', chapters: 5, testament: 'NT' },
+    { en: '2 Thessalonians', fr: '2 Thessaloniciens', chapters: 3, testament: 'NT' },
+    { en: '1 Timothy', fr: '1 Timothée', chapters: 6, testament: 'NT' },
+    { en: '2 Timothy', fr: '2 Timothée', chapters: 4, testament: 'NT' },
+    { en: 'Titus', fr: 'Tite', chapters: 3, testament: 'NT' },
+    { en: 'Philemon', fr: 'Philémon', chapters: 1, testament: 'NT' },
+    { en: 'Hebrews', fr: 'Hébreux', chapters: 13, testament: 'NT' },
+    { en: 'James', fr: 'Jacques', chapters: 5, testament: 'NT' },
+    { en: '1 Peter', fr: '1 Pierre', chapters: 5, testament: 'NT' },
+    { en: '2 Peter', fr: '2 Pierre', chapters: 3, testament: 'NT' },
+    { en: '1 John', fr: '1 Jean', chapters: 5, testament: 'NT' },
+    { en: '2 John', fr: '2 Jean', chapters: 1, testament: 'NT' },
+    { en: '3 John', fr: '3 Jean', chapters: 1, testament: 'NT' },
+    { en: 'Jude', fr: 'Jude', chapters: 1, testament: 'NT' },
+    { en: 'Revelation', fr: 'Apocalypse', chapters: 22, testament: 'NT' }
+  ];
 
   // Canonical bilingual book alias table (English, French, Kreyol & abbreviations)
   const BOOK_CANON = [
@@ -1108,6 +1089,9 @@
 
   function canonicalBook(name) {
     const n = normalizeText(name).replace(/\./g, '').replace(/\s+/g, ' ');
+    for (const b of BIBLE_BOOKS_66) {
+      if (normalizeText(b.en) === n || normalizeText(b.fr) === n) return b.en;
+    }
     for (const b of BOOK_CANON) {
       if (normalizeText(b.en) === n || normalizeText(b.fr) === n || b.aliases.includes(n)) {
         return b.en;
@@ -1863,7 +1847,13 @@
     });
 
     check('Bilingual Bible lookup returns EN + FR pair', () => {
-      const hits = GM_SEARCH.searchBible(GM_PUBLIC_DOMAIN_DATA.verses, 'John 3:16', 'KJV (PD)', 'LSG 1910 (PD)');
+      // Fixture verses are defined locally: the shipped seed verse list is EMPTY by design
+      // (real Bible content comes only from the user's imported Bible file).
+      const fixtureVerses = [
+        { translation: 'KJV (PD)', language: 'EN', book: 'John', chapter: 3, verse: 16, text: 'For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.' },
+        { translation: 'LSG 1910 (PD)', language: 'FR', book: 'Jean', chapter: 3, verse: 16, text: 'Car Dieu a tant aimé le monde qu\'il a donné son Fils unique, afin que quiconque croit en lui ne périsse point, mais qu\'il ait la vie éternelle.' }
+      ];
+      const hits = GM_SEARCH.searchBible(fixtureVerses, 'John 3:16', 'KJV (PD)', 'LSG 1910 (PD)');
       assert(hits.length === 1, 'Expected 1 hit, got ' + hits.length);
       assert(hits[0].secondary && hits[0].secondary.book === 'Jean', 'Missing LSG 1910 French pair');
     });
@@ -1928,7 +1918,7 @@
   }
 
   root.GM_CORE = {
-    GM_CONSTANTS, GM_THEMES, GM_PLATFORMS, GM_PUBLIC_DOMAIN_DATA, BOOK_CANON,
+    GM_CONSTANTS, GM_THEMES, GM_PLATFORMS, GM_PUBLIC_DOMAIN_DATA, BOOK_CANON, BIBLE_BOOKS_66,
     GM_SQLITE, GM_IMPORTERS, GM_SEARCH,
     normalizeText, canonicalBook, stripChords, makeId,
     computeSyncHash, createLiveState, patchLiveState,
@@ -2585,7 +2575,7 @@
       ctx.textBaseline = 'middle';
       ctx.shadowColor = 'rgba(0,0,0,0.68)';
       ctx.shadowBlur = 18;
-      ctx.fillStyle = theme.text;
+      ctx.fillStyle = state.isBible ? '#ffffff' : theme.text;
       ctx.font = `700 ${fSize}px ${fontFam}`;
       for (const l of lines) {
         ctx.fillText(l, centerX, y);
@@ -2594,7 +2584,7 @@
 
       if (subLines.length) {
         y += H * 0.032;
-        ctx.fillStyle = theme.accent;
+        ctx.fillStyle = state.isBible ? '#ffffff' : theme.accent;
         ctx.font = `500 ${subSize}px ${fontFam}`;
         for (const sl of subLines) {
           ctx.fillText(sl, centerX, y);
@@ -2958,8 +2948,8 @@
     document.body.classList.add('output-mode');
     if (viewRole === 'confidence') document.body.classList.add('confidence-mode');
     const titleMap = {
-      'front-left': 'App Church — Front TV (LEFT HDMI)',
-      'front-right': 'App Church — Front TV (RIGHT HDMI)',
+      'front-left': 'App Church — Mirrored Front TV (LEFT HDMI)',
+      'front-right': 'App Church — Mirrored Front TV (RIGHT HDMI)',
       'confidence': 'App Church — Back Wall Confidence',
       'program': 'App Church — Clean Program Feed'
     };
@@ -3056,17 +3046,66 @@
     else { window.close(); setTimeout(() => toast('Press Alt+F4 to close standalone Edge window.', 'warn'), 200); }
   };
 
+  // Built-in Bible: convert the bundled dataset (bibles/bible-data.js ->
+  // window.GM_BUNDLED_BIBLE rows [book, chapter, verse, frText, enText]) into
+  // the app's verse-record format. Records are tagged _bundled so saveAll()
+  // never persists the whole Bible into IndexedDB — it is re-seeded from the
+  // bundled file on every startup, and only user-imported verses are saved.
+  function bundledVerseRecords() {
+    const rows = window.GM_BUNDLED_BIBLE || [];
+    const out = [];
+    for (const r of rows) {
+      if (r[3]) out.push({ book: r[0], chapter: r[1], verse: r[2], text: r[3], language: 'FR', translation: 'LSG 1910 (PD)', _bundled: 1 });
+      if (r[4]) out.push({ book: r[0], chapter: r[1], verse: r[2], text: r[4], language: 'EN', translation: 'KJV (PD)', _bundled: 1 });
+    }
+    return out;
+  }
+  // Bundled song library: the complete cesperance.com collections (songs/songs-data.js
+  // -> window.GM_SONGS rows [collection, number, title, language, collectionSlug,
+  // songSlug, [[sectionLabel, lyrics], ...]]) converted into the app's song-record
+  // format. Records are tagged _bundled so saveAll() never persists the whole
+  // library into IndexedDB — it is re-seeded from the bundled file on every
+  // startup, exactly like the bundled Bible, and only user songs are saved.
+  // Editing a bundled song stores the edited copy under the same id WITHOUT the
+  // _bundled tag (see the editor save handler), so the edit persists and wins.
+  function bundledSongRecords() {
+    const rows = window.GM_SONGS || [];
+    return rows.map(r => ({
+      id: 'cesp-' + r[4] + '-' + r[5],
+      number: r[1],
+      title: r[2],
+      author: '',
+      book: r[0],
+      language: r[3] || 'FR',
+      key: '',
+      sections: (r[6] || []).map(sec => ({
+        label: /^\d+$/.test(sec[0]) ? 'Verse ' + sec[0] : (sec[0] || 'Verse'),
+        lyrics: sec[1],
+        chords: ''
+      })),
+      _bundled: 1
+    }));
+  }
   let library = {
-    verses: [...C.GM_PUBLIC_DOMAIN_DATA.verses],
-    songs: JSON.parse(JSON.stringify(C.GM_PUBLIC_DOMAIN_DATA.songs)),
-    agenda: JSON.parse(JSON.stringify(C.GM_PUBLIC_DOMAIN_DATA.agenda)),
-    media: []
+    verses: bundledVerseRecords(),
+    songs: JSON.parse(JSON.stringify(C.GM_PUBLIC_DOMAIN_DATA.songs))
   };
+  // One-time cleanup: older builds pre-loaded starter verses (KJV/LSG: Ps 23, John 3,
+  // Prov 3, Isa 41, Rom 8, Phil 4) into saved profiles. Strip exactly those refs on load
+  // so the verse list starts completely EMPTY until the user imports their Bible file.
+  const LEGACY_SEED_REFS = (() => {
+    const ranges = [['Psalms', 23, [1, 2, 3, 4]], ['John', 3, [16, 17]], ['Proverbs', 3, [5, 6]], ['Isaiah', 41, [10]], ['Romans', 8, [28]], ['Philippians', 4, [6, 7]]];
+    const keys = new Set();
+    for (const [book, ch, vs] of ranges) for (const v of vs) keys.add(book + '|' + ch + '|' + v);
+    return keys;
+  })();
+  const isLegacySeedVerse = (v) => (v.translation === 'KJV (PD)' || v.translation === 'LSG 1910 (PD)')
+    && LEGACY_SEED_REFS.has(C.canonicalBook(v.book) + '|' + Number(v.chapter) + '|' + Number(v.verse));
   let connectedAccounts = {}; // platformId -> { connected, handle, mode, ts }
   let liveState = C.createLiveState();
   let previewState = C.createLiveState();
-  let currentDeck = { title: 'Welcome', sourceType: 'announcement', sourceId: null, slides: [] };
-  let activeAgendaIdx = -1, previewSlideIdx = -1, liveSlideIdx = -1;
+  let currentDeck = { title: 'Selected Item', sourceType: 'announcement', sourceId: null, slides: [] };
+  let previewSlideIdx = -1, liveSlideIdx = -1;
   let editorMode = 'new-song', editorTargetId = null, activeOAuthPlat = null;
   let streamTimer = null, simDropTimer = null;
 
@@ -3130,21 +3169,40 @@
 
   // ===== PERSISTENCE =====
   async function saveAll() {
-    await window.GM_DB.setKV('songs', library.songs);
-    await window.GM_DB.setKV('verses', library.verses);
-    await window.GM_DB.setKV('agenda', library.agenda);
+    await window.GM_DB.setKV('songs', library.songs.filter(s => !s._bundled));
+    await window.GM_DB.setKV('verses', library.verses.filter(v => !v._bundled));
     await window.GM_DB.setKV('customThemes', customThemes);
     await window.GM_DB.setKV('accounts', connectedAccounts);
   }
   async function loadAll() {
-    const [songs, verses, agenda, themes, mediaRows, prefs, accts] = await Promise.all([
-      window.GM_DB.getKV('songs'), window.GM_DB.getKV('verses'), window.GM_DB.getKV('agenda'),
-      window.GM_DB.getKV('customThemes'), window.GM_DB.getAllMedia(), window.GM_DB.getKV('prefs'),
+    const [songs, verses, themes, prefs, accts] = await Promise.all([
+      window.GM_DB.getKV('songs'), window.GM_DB.getKV('verses'),
+      window.GM_DB.getKV('customThemes'), window.GM_DB.getKV('prefs'),
       window.GM_DB.getKV('accounts')
     ]);
-    if (Array.isArray(songs) && songs.length) library.songs = songs;
-    if (Array.isArray(verses) && verses.length) library.verses = verses;
-    if (Array.isArray(agenda)) library.agenda = agenda;
+    // Bundled cesperance.com library is the base layer; saved user songs merge
+    // on top (bundled songs are never persisted; a user-edited copy of a bundled
+    // song — same id, no _bundled tag — wins over the bundled original).
+    const bundledSongs = bundledSongRecords();
+    let userSongs;
+    if (Array.isArray(songs) && songs.length) {
+      userSongs = songs.filter(s => !s._bundled);
+      if (userSongs.length !== songs.length) window.GM_DB.setKV('songs', userSongs);
+    } else {
+      userSongs = JSON.parse(JSON.stringify(C.GM_PUBLIC_DOMAIN_DATA.songs));
+    }
+    const userSongIds = new Set(userSongs.map(s => s.id));
+    library.songs = userSongs.concat(bundledSongs.filter(s => !userSongIds.has(s.id)));
+    // Built-in bundled Bible is the base layer; saved user-imported verses are
+    // merged on top (legacy starter-seed refs stripped, bundled refs deduped).
+    const bundled = bundledVerseRecords();
+    const bundledKeys = new Set(bundled.map(v => C.canonicalBook(v.book) + '|' + Number(v.chapter) + '|' + Number(v.verse) + '|' + v.language));
+    let userVerses = [];
+    if (Array.isArray(verses) && verses.length) {
+      userVerses = verses.filter(v => !isLegacySeedVerse(v) && !bundledKeys.has(C.canonicalBook(v.book) + '|' + Number(v.chapter) + '|' + Number(v.verse) + '|' + (v.language || '')));
+      if (userVerses.length !== verses.length) window.GM_DB.setKV('verses', userVerses);
+    }
+    library.verses = bundled.concat(userVerses);
     if (Array.isArray(themes)) customThemes = themes;
     if (accts && typeof accts === 'object') connectedAccounts = accts;
     if (isNative && native.getOAuthStatus) {
@@ -3152,9 +3210,6 @@
         const nat = await native.getOAuthStatus();
         Object.keys(nat || {}).forEach(pid => { if (nat[pid].connected) connectedAccounts[pid] = nat[pid]; });
       } catch (e) {}
-    }
-    if (Array.isArray(mediaRows)) {
-      library.media = mediaRows.map(m => ({ id: m.id, name: m.name, mime: m.mime, size: m.size, url: m.blob ? URL.createObjectURL(m.blob) : '', persisted: true })).filter(m => m.url);
     }
     if (prefs) {
       liveState = C.patchLiveState(liveState, {
@@ -3196,7 +3251,6 @@
   function updateMonitorLabels() {
     const th = getThemeById(liveState.themeId);
     document.getElementById('status-theme').textContent = 'Preset: ' + th.name;
-    document.getElementById('live-meta').textContent = liveState.blackout ? 'BLACKOUT' : liveState.mode === 'idle' ? 'IDLE — ' + th.name : liveState.label;
     document.getElementById('preview-meta').textContent = previewState.mode === 'idle' ? 'IDLE' : previewState.label;
   }
   function updatePresetChips() {
@@ -3360,7 +3414,7 @@
   document.querySelectorAll('[data-ltab]').forEach(btn => btn.onclick = () => {
     document.querySelectorAll('[data-ltab]').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
-    ['agenda','songs','bible','themes','media'].forEach(t => document.getElementById('ltab-' + t).classList.toggle('hidden', t !== btn.dataset.ltab));
+    ['songs','bible','themes'].forEach(t => document.getElementById('ltab-' + t).classList.toggle('hidden', t !== btn.dataset.ltab));
   });
   document.querySelectorAll('[data-rtab]').forEach(btn => btn.onclick = () => {
     document.querySelectorAll('[data-rtab]').forEach(b => b.classList.remove('active'));
@@ -3368,62 +3422,12 @@
     ['platforms','devices','outputs'].forEach(t => document.getElementById('rtab-' + t).classList.toggle('hidden', t !== btn.dataset.rtab));
   });
 
-  // ===== AGENDA / DECK / SONGS / BIBLE / MEDIA / THEMES =====
-  function getSlidesForAgendaItem(item) {
-    if (!item) return [];
-    if (item.type === 'song') {
-      const s = library.songs.find(x => x.id === item.refId);
-      if (!s) return [{ label: 'Missing', text: 'Song removed', sub: '' }];
-      return (s.sections || []).map(sec => ({ label: sec.label, text: sec.lyrics, chords: sec.chords || '', sub: s.title, isBible: false }));
-    }
-    return (item.slides || []).map(sl => ({ label: sl.label || item.title, text: sl.text || '', sub: sl.sub || '', chords: '', isBible: item.type === 'scripture' }));
-  }
-  function renderAgenda() {
-    const host = document.getElementById('agenda-list');
-    document.getElementById('agenda-count').textContent = library.agenda.length + ' items';
-    if (!library.agenda.length) { host.innerHTML = '<div class="tiny muted" style="padding:14px;text-align:center;">Order of service empty.</div>'; return; }
-    host.innerHTML = library.agenda.map((it, i) => `
-      <div class="list-item ${i === activeAgendaIdx ? 'selected' : ''}" data-ag-idx="${i}">
-        <div class="row-between"><div class="item-title">${esc(it.title)}</div><span class="badge ${it.type==='song'?'brand':it.type==='scripture'?'gold':''}">${esc(it.type)}</span></div>
-        <div class="item-meta"><span>${esc(it.meta || '')}</span><span><button class="btn xs ghost" data-ag-act="up" data-idx="${i}">↑</button><button class="btn xs ghost" data-ag-act="down" data-idx="${i}">↓</button><button class="btn xs danger" data-ag-act="del" data-idx="${i}">✕</button></span></div>
-      </div>`).join('');
-    host.querySelectorAll('[data-ag-idx]').forEach(el => {
-      const i = Number(el.dataset.agIdx);
-      el.onclick = (e) => { if (!e.target.closest('[data-ag-act]')) loadAgendaItem(i, false); };
-      el.ondblclick = (e) => { if (!e.target.closest('[data-ag-act]')) loadAgendaItem(i, true); };
-    });
-    host.querySelectorAll('[data-ag-act]').forEach(b => b.onclick = (e) => {
-      e.stopPropagation(); const i = Number(b.dataset.idx); const act = b.dataset.agAct;
-      if (act==='up' && i>0) [library.agenda[i-1], library.agenda[i]] = [library.agenda[i], library.agenda[i-1]];
-      if (act==='down' && i<library.agenda.length-1) [library.agenda[i+1], library.agenda[i]] = [library.agenda[i], library.agenda[i+1]];
-      if (act==='del') library.agenda.splice(i, 1);
-      saveAll(); renderAgenda();
-    });
-  }
-  function loadAgendaItem(idx, autoLive) {
-    const it = library.agenda[idx]; if (!it) return;
-    activeAgendaIdx = idx;
-    currentDeck = { title: it.title, sourceType: it.type, sourceId: it.refId || it.id, slides: getSlidesForAgendaItem(it) };
-    renderAgenda(); renderDeck();
-    if (currentDeck.slides.length) { selectSlideForPreview(0); if (autoLive) takePreviewLive(); }
-  }
-  function renderDeck() {
-    document.getElementById('deck-title').textContent = currentDeck.title;
-    document.getElementById('deck-badge').textContent = currentDeck.slides.length + ' SLIDES';
-    const grid = document.getElementById('deck-grid');
-    if (!currentDeck.slides.length) { grid.innerHTML = '<div class="tiny muted" style="padding:18px;">Select a song, verse, or announcement.</div>'; return; }
-    grid.innerHTML = currentDeck.slides.map((sl, i) => `
-      <div class="slide-tile ${i===previewSlideIdx?'is-preview':''} ${i===liveSlideIdx?'is-live':''}" data-sl-idx="${i}">
-        <div class="slide-tile-label"><span>${esc(sl.label||'Slide '+(i+1))}</span><span>${i===liveSlideIdx?'<span class="badge live">LIVE</span>':i===previewSlideIdx?'<span class="badge preview">PRV</span>':''}</span></div>
-        <div class="slide-tile-text">${esc(sl.text)}</div>
-        ${sl.sub ? `<div class="slide-tile-sub">${esc(sl.sub)}</div>` : ''}
-      </div>`).join('');
-    grid.querySelectorAll('[data-sl-idx]').forEach(el => {
-      const i = Number(el.dataset.slIdx);
-      el.onclick = () => selectSlideForPreview(i);
-      el.ondblclick = () => { selectSlideForPreview(i); takePreviewLive(); };
-    });
-  }
+  // ===== DECK / SONGS / BIBLE / THEMES =====
+  // The slide-deck staging grid was removed in this v1 update. Slide selection state
+  // is tracked internally and shown on the Live Preview tile; renderDeck() stays as a
+  // no-op so every existing caller (Songs, Bible, Quick Search, shortcuts) keeps working.
+  function renderDeck() {}
+
   function selectSlideForPreview(idx) {
     const sl = currentDeck.slides[idx]; if (!sl) return;
     previewSlideIdx = idx; const nxt = currentDeck.slides[idx+1] || null;
@@ -3459,7 +3463,7 @@
     host.innerHTML = hits.length ? hits.map(s => `
       <div class="list-item" data-song-id="${esc(s.id)}">
         <div class="row-between"><div class="item-title">${s.number?'#'+esc(s.number)+' · ':''}${esc(s.title)}</div><span class="badge brand">${esc(s.language||'EN')}</span></div>
-        <div class="item-meta"><span>${esc(s.book||'')}${s.key?' · Key '+esc(s.key):''}</span><span><button class="btn xs ghost" data-sact="edit" data-id="${esc(s.id)}">Edit</button><button class="btn xs" data-sact="add" data-id="${esc(s.id)}">+Ag</button></span></div>
+        <div class="item-meta"><span>${esc(s.book||'')}${s.key?' · Key '+esc(s.key):''}</span><span><button class="btn xs ghost" data-sact="edit" data-id="${esc(s.id)}">Edit</button></span></div>
       </div>`).join('') : '<div class="tiny muted" style="padding:14px;text-align:center;">No songs match. Drop files below.</div>';
     host.querySelectorAll('[data-song-id]').forEach(el => {
       const id = el.dataset.songId;
@@ -3468,8 +3472,7 @@
     });
     host.querySelectorAll('[data-sact]').forEach(b => b.onclick = (e) => {
       e.stopPropagation(); const s = library.songs.find(x => x.id === b.dataset.id); if (!s) return;
-      if (b.dataset.sact === 'add') { library.agenda.push({ id: C.makeId('ag'), type: 'song', refId: s.id, title: s.title, meta: s.language || '' }); saveAll(); renderAgenda(); toast('Added to Service.', 'ok'); }
-      else openSongEditor(s);
+      openSongEditor(s);
     });
   }
   function openSongInDeck(id, autoLive) {
@@ -3488,42 +3491,97 @@
     s.value = trans.includes(sv) ? sv : (trans[1] || '');
     document.getElementById('bible-stats').textContent = `${library.verses.length} verses · ${trans.length} translation(s)`;
   }
-  function renderBible() {
-    const q = document.getElementById('bible-search').value;
-    const p = document.getElementById('bible-primary').value;
-    const s = document.getElementById('bible-bilingual').checked ? document.getElementById('bible-secondary').value : '';
-    const hits = C.GM_SEARCH.searchBible(library.verses, q, p, s);
-    const host = document.getElementById('bible-results');
-    const toSlide = (h) => ({ label: `${h.primary.book} ${h.primary.chapter}:${h.primary.verse}`, text: h.primary.text, sub: h.secondary ? `${h.secondary.book} ${h.secondary.chapter}:${h.secondary.verse} — ${h.secondary.text}` : h.primary.translation, chords: '', isBible: true });
-    host.innerHTML = hits.length ? hits.map((h, i) => `
-      <div class="list-item" data-bhit="${i}">
-        <div class="row-between"><div class="item-title">${esc(h.primary.book+' '+h.primary.chapter+':'+h.primary.verse)}</div><button class="btn xs" data-badd="${i}">+Ag</button></div>
-        <div class="item-preview">${esc(h.primary.text)}</div>
-        ${h.secondary ? `<div class="tiny" style="color:#e5c17b;margin-top:3px;">${esc(h.secondary.text)}</div>` : ''}
-      </div>`).join('') : '<div class="tiny muted" style="padding:14px;text-align:center;">No verses match.</div>';
-    host.querySelectorAll('[data-bhit]').forEach(el => {
-      const i = Number(el.dataset.bhit);
-      el.onclick = (e) => { if (!e.target.closest('[data-badd]')) { currentDeck = { title: hits[i].primary.book, sourceType: 'scripture', sourceId: null, slides: hits.map(toSlide) }; renderDeck(); selectSlideForPreview(i); } };
-      el.ondblclick = (e) => { if (!e.target.closest('[data-badd]')) { currentDeck = { title: hits[i].primary.book, sourceType: 'scripture', sourceId: null, slides: hits.map(toSlide) }; renderDeck(); selectSlideForPreview(i); takePreviewLive(); } };
+  // ===== BIBLE BROWSER (two-column: French book names | chapters + verse numbers) =====
+  // Display rule for every selected/projected verse: French (LSG 1910) on TOP in WHITE,
+  // English (KJV) directly BELOW in WHITE. Content comes from the bundled
+  // KJV + LSG 1910 dataset (bibles/bible-data.js) plus any user-imported verses.
+  let bibleTestament = 'OT', bibleBook = null, bibleChapter = null;
+  function bibleVersePair(bookEn, chapter, verse) {
+    const rows = library.verses.filter(v => C.canonicalBook(v.book) === bookEn && Number(v.chapter) === chapter && Number(v.verse) === verse);
+    const isFR = (v) => v.language === 'FR' || /lsg|segond/i.test(v.translation || '');
+    const isEN = (v) => v.language === 'EN' || /kjv/i.test(v.translation || '');
+    return { fr: rows.find(isFR) || null, en: rows.find(isEN) || null };
+  }
+  function biblePairOf(hit) {
+    const rows = [hit.primary, hit.secondary].filter(Boolean);
+    return {
+      fr: rows.find(v => v.language === 'FR' || /lsg|segond/i.test(v.translation || '')) || null,
+      en: rows.find(v => v.language === 'EN' || /kjv/i.test(v.translation || '')) || null
+    };
+  }
+  function bibleSlide(frV, enV) {
+    const main = frV || enV; if (!main) return null;
+    const def = C.BIBLE_BOOKS_66.find(b => b.en === C.canonicalBook(main.book));
+    return {
+      label: `${def ? def.fr : main.book} ${main.chapter}:${main.verse}`,
+      text: main.text,                                    // French on top (falls back to English if no FR imported)
+      sub: (frV && enV) ? enV.text : '',                  // English directly below
+      chords: '', isBible: true
+    };
+  }
+  function showBibleVerse(bookEn, chapter, verse, goLive) {
+    const { fr, en } = bibleVersePair(bookEn, chapter, verse);
+    const sl = bibleSlide(fr, en);
+    if (!sl) { toast('No verse text for this reference in the bundled Bible data.', 'warn'); return; }
+    currentDeck = { title: sl.label, sourceType: 'scripture', sourceId: null, slides: [sl] };
+    previewSlideIdx = -1; liveSlideIdx = -1; renderDeck();
+    selectSlideForPreview(0);
+    if (goLive) takePreviewLive();
+  }
+  function renderBibleBrowser() {
+    const bookHost = document.getElementById('bible-book-list');
+    const chHost = document.getElementById('bible-chapter-list');
+    const vHost = document.getElementById('bible-verse-list');
+    if (!bookHost || !chHost || !vHost) return;
+    const books = C.BIBLE_BOOKS_66.filter(b => b.testament === bibleTestament);
+    if (bibleBook && !books.some(b => b.en === bibleBook)) { bibleBook = null; bibleChapter = null; }
+    bookHost.innerHTML = books.map(b => `<div class="bible-book-item ${b.en === bibleBook ? 'selected' : ''}" data-bbook="${esc(b.en)}">${esc(b.fr)}</div>`).join('');
+    bookHost.querySelectorAll('[data-bbook]').forEach(el => el.onclick = () => { bibleBook = el.dataset.bbook; bibleChapter = null; renderBibleBrowser(); });
+    const bookDef = C.BIBLE_BOOKS_66.find(b => b.en === bibleBook);
+    if (!bookDef) {
+      chHost.innerHTML = '<span class="tiny muted" style="padding:4px;">—</span>';
+      vHost.innerHTML = '<span class="tiny muted" style="padding:4px;">Choisissez un livre · Pick a book</span>';
+      return;
+    }
+    const chaptersWithData = new Set(library.verses.filter(v => C.canonicalBook(v.book) === bookDef.en).map(v => Number(v.chapter)));
+    let chHtml = '';
+    for (let c = 1; c <= bookDef.chapters; c++) chHtml += `<div class="bible-num ${c === bibleChapter ? 'selected' : ''} ${chaptersWithData.has(c) ? 'has-data' : ''}" data-bch="${c}">${c}</div>`;
+    chHost.innerHTML = chHtml;
+    chHost.querySelectorAll('[data-bch]').forEach(el => el.onclick = () => {
+      bibleChapter = Number(el.dataset.bch); renderBibleBrowser();
+      const firstVerse = Math.min(...library.verses.filter(v => C.canonicalBook(v.book) === bookDef.en && Number(v.chapter) === bibleChapter).map(v => Number(v.verse)));
+      if (isFinite(firstVerse)) showBibleVerse(bookDef.en, bibleChapter, firstVerse, true);
     });
-    host.querySelectorAll('[data-badd]').forEach(b => b.onclick = (e) => {
-      e.stopPropagation(); const sl = toSlide(hits[Number(b.dataset.badd)]);
-      library.agenda.push({ id: C.makeId('ag'), type: 'scripture', title: sl.label, meta: 'Bilingual', slides: [sl] });
-      saveAll(); renderAgenda(); toast('Verse added to Service.', 'ok');
+    if (!bibleChapter) { vHost.innerHTML = '<span class="tiny muted" style="padding:4px;">Choisissez un chapitre · Pick a chapter</span>'; return; }
+    const verseNums = [...new Set(library.verses.filter(v => C.canonicalBook(v.book) === bookDef.en && Number(v.chapter) === bibleChapter).map(v => Number(v.verse)))].sort((a, b) => a - b);
+    vHost.innerHTML = verseNums.length
+      ? verseNums.map(n => `<div class="bible-num" data-bv="${n}">${n}</div>`).join('')
+      : '<span class="tiny muted" style="padding:4px;">Aucun verset importé · No verses imported for this chapter yet</span>';
+    vHost.querySelectorAll('[data-bv]').forEach(el => {
+      const n = Number(el.dataset.bv);
+      el.onclick = () => showBibleVerse(bookDef.en, bibleChapter, n, true);
+      el.ondblclick = () => showBibleVerse(bookDef.en, bibleChapter, n, true);
     });
   }
-  function renderMedia() {
-    document.getElementById('media-count').textContent = library.media.length + ' assets';
-    const host = document.getElementById('media-list');
-    host.innerHTML = library.media.length ? library.media.map(m => `
-      <div class="list-item ${liveState.backdropId===m.id?'is-live':''}">
-        <div class="row-between"><div class="item-title">${esc(m.name)}</div><span class="badge">${m.mime.startsWith('video/')?'VID':'IMG'}</span></div>
-        <div class="item-meta"><span>${(m.size/1024).toFixed(0)} KB</span><span><button class="btn xs brand" data-mact="apply" data-id="${esc(m.id)}">Set BG</button><button class="btn xs danger" data-mact="del" data-id="${esc(m.id)}">✕</button></span></div>
-      </div>`).join('') : '<div class="tiny muted" style="padding:14px;text-align:center;">No custom backdrops yet.</div>';
-    host.querySelectorAll('[data-mact]').forEach(b => b.onclick = async () => {
-      const m = library.media.find(x => x.id === b.dataset.id); if (!m) return;
-      if (b.dataset.mact === 'apply') { programRenderer.setBackdrop(m); previewRenderer.setBackdrop(m); pushLive({ backdropId: m.id }); renderMedia(); }
-      else { library.media = library.media.filter(x => x.id !== m.id); await window.GM_DB.deleteMedia(m.id); renderMedia(); }
+  function renderBible() {
+    renderBibleBrowser();
+    const q = document.getElementById('bible-search').value;
+    const host = document.getElementById('bible-results');
+    if (!q.trim()) { host.innerHTML = ''; return; }
+    const p = document.getElementById('bible-primary').value;
+    const sec = document.getElementById('bible-bilingual').checked ? document.getElementById('bible-secondary').value : '';
+    const hits = C.GM_SEARCH.searchBible(library.verses, q, p, sec);
+    const toSlide = (h) => { const pr = biblePairOf(h); return bibleSlide(pr.fr, pr.en) || { label: `${h.primary.book} ${h.primary.chapter}:${h.primary.verse}`, text: h.primary.text, sub: '', chords: '', isBible: true }; };
+    host.innerHTML = hits.length ? hits.map((h, i) => { const pr = biblePairOf(h); const top = pr.fr || h.primary; return `
+      <div class="list-item" data-bhit="${i}">
+        <div class="row-between"><div class="item-title">${esc(top.book + ' ' + top.chapter + ':' + top.verse)}</div></div>
+        <div class="item-preview" style="color:#ffffff;">${esc(top.text)}</div>
+        ${pr.en && pr.en !== top ? `<div class="tiny" style="color:#ffffff;margin-top:3px;">${esc(pr.en.text)}</div>` : ''}
+      </div>`; }).join('') : '<div class="tiny muted" style="padding:14px;text-align:center;">No verses match.</div>';
+    host.querySelectorAll('[data-bhit]').forEach(el => {
+      const i = Number(el.dataset.bhit);
+      el.onclick = () => { currentDeck = { title: hits[i].primary.book, sourceType: 'scripture', sourceId: null, slides: hits.map(toSlide) }; renderDeck(); selectSlideForPreview(i); takePreviewLive(); };
+      el.ondblclick = () => { currentDeck = { title: hits[i].primary.book, sourceType: 'scripture', sourceId: null, slides: hits.map(toSlide) }; renderDeck(); selectSlideForPreview(i); takePreviewLive(); };
     });
   }
   function renderThemes() {
@@ -3546,13 +3604,7 @@
     for (const file of files) {
       const low = file.name.toLowerCase();
       try {
-        if (/\.(png|jpg|jpeg|webp|gif|mp4|webm|mp3|wav)$/i.test(low)) {
-          const id = C.makeId('med'), url = URL.createObjectURL(file);
-          const okP = file.size <= 35 * 1024 * 1024;
-          if (okP) await window.GM_DB.putMedia({ id, name: file.name, mime: file.type || '', size: file.size, blob: file });
-          library.media.push({ id, name: file.name, mime: file.type || '', size: file.size, url, persisted: okP });
-          renderMedia(); report.push(`✓ Media: ${file.name}`);
-        } else if (/\.(sqlite|db|sqlite3)$/i.test(low)) {
+        if (/\.(sqlite|db|sqlite3)$/i.test(low)) {
           const res = C.GM_IMPORTERS.parseSQLitePack(await file.arrayBuffer(), opts);
           library.verses.push(...res.verses); library.songs.push(...res.songs);
           report.push(`✓ SQLite: ${file.name} → ${res.verses.length} verses, ${res.songs.length} songs`);
@@ -3576,7 +3628,7 @@
     document.getElementById('import-preview-area').textContent = report.join('\n');
     toast(`Processed ${files.length} file(s).`, 'ok');
   }
-  ['song-dropzone','media-dropzone','modal-dropzone'].forEach(id => {
+  ['song-dropzone','modal-dropzone'].forEach(id => {
     const el = document.getElementById(id); if (!el) return;
     el.onclick = () => document.getElementById('universal-file-input').click();
     el.ondragover = (e) => { e.preventDefault(); el.classList.add('dragover'); };
@@ -3607,8 +3659,6 @@
     document.getElementById('connected-windows-list').textContent = list.length ? list.map(x => `${x.role.toUpperCase()} seq#${x.seq} ✓ ${x.lagMs}ms`).join('\n') : 'No external displays connected yet.';
   }
   setInterval(updateConnectedDisplaysUI, 2500);
-  document.getElementById('btn-open-front-left').onclick = () => openOutputWindow('front-left', 'gm_fl', 'width=960,height=540,left=20,top=40');
-  document.getElementById('btn-open-front-right').onclick = () => openOutputWindow('front-right', 'gm_fr', 'width=960,height=540,left=840,top=40');
   document.getElementById('btn-open-confidence').onclick = () => openOutputWindow('confidence', 'gm_conf', 'width=1024,height=600,left=120,top=80');
   document.getElementById('btn-open-program').onclick = () => openOutputWindow('program', 'gm_prog', 'width=1280,height=720,left=80,top=60');
   document.getElementById('btn-open-dual-front').onclick = () => { openOutputWindow('front-left', 'gm_fl', 'width=800,height=450,left=20,top=40'); setTimeout(() => openOutputWindow('front-right', 'gm_fr', 'width=800,height=450,left=840,top=40'), 240); };
@@ -3709,14 +3759,9 @@
   document.getElementById('btn-editor-save').onclick = () => {
     const title = document.getElementById('ed-title').value.trim(); if (!title) return;
     const sections = C.GM_IMPORTERS.splitLyricsToSections(document.getElementById('ed-body').value);
-    if (editorMode === 'announcement') {
-      library.agenda.push({ id: C.makeId('ag'), type: 'announcement', title, meta: 'Slide', slides: sections.map(s=>({label:s.label,text:s.lyrics,sub:''})) });
-      saveAll(); renderAgenda(); loadAgendaItem(library.agenda.length-1, false);
-    } else {
-      const obj = { id: editorTargetId||C.makeId('song'), title, number: document.getElementById('ed-number').value.trim(), language: document.getElementById('ed-lang').value, book: document.getElementById('ed-book').value.trim(), author: document.getElementById('ed-author').value.trim(), key: document.getElementById('ed-key').value.trim(), sections };
-      if (editorMode==='edit-song') { const idx = library.songs.findIndex(x=>x.id===editorTargetId); if (idx>=0) library.songs[idx]=obj; } else library.songs.push(obj);
-      saveAll(); renderSongs(); openSongInDeck(obj.id, false);
-    }
+    const obj = { id: editorTargetId||C.makeId('song'), title, number: document.getElementById('ed-number').value.trim(), language: document.getElementById('ed-lang').value, book: document.getElementById('ed-book').value.trim(), author: document.getElementById('ed-author').value.trim(), key: document.getElementById('ed-key').value.trim(), sections };
+    if (editorMode==='edit-song') { const idx = library.songs.findIndex(x=>x.id===editorTargetId); if (idx>=0) library.songs[idx]=obj; } else library.songs.push(obj);
+    saveAll(); renderSongs(); openSongInDeck(obj.id, false);
     closeModal('modal-editor'); toast('Saved.', 'ok');
   };
 
@@ -3729,7 +3774,7 @@
     bHits.forEach((h,i) => out.push(`<div class="list-item" data-qb="${i}"><div class="row-between"><span class="item-title">${esc(h.primary.book+' '+h.primary.chapter+':'+h.primary.verse)}</span><span class="badge gold">BIBLE</span></div><div class="item-preview">${esc(h.primary.text)}</div></div>`));
     sHits.forEach((s,i) => out.push(`<div class="list-item" data-qs="${i}"><div class="row-between"><span class="item-title">${esc(s.title)}</span><span class="badge brand">SONG</span></div></div>`));
     host.innerHTML = out.join('') || '<div class="tiny muted" style="padding:12px;text-align:center;">No matches.</div>';
-    host.querySelectorAll('[data-qb]').forEach(el => el.onclick = () => { const h = bHits[Number(el.dataset.qb)]; currentDeck={title:h.primary.book,sourceType:'scripture',sourceId:null,slides:[{label:`${h.primary.book} ${h.primary.chapter}:${h.primary.verse}`,text:h.primary.text,sub:h.secondary?h.secondary.text:h.primary.translation,chords:'',isBible:true}]}; renderDeck(); selectSlideForPreview(0); closeModal('modal-search'); });
+    host.querySelectorAll('[data-qb]').forEach(el => el.onclick = () => { const h = bHits[Number(el.dataset.qb)]; const pr = biblePairOf(h); const sl = bibleSlide(pr.fr, pr.en) || {label:`${h.primary.book} ${h.primary.chapter}:${h.primary.verse}`,text:h.primary.text,sub:'',chords:'',isBible:true}; currentDeck={title:h.primary.book,sourceType:'scripture',sourceId:null,slides:[sl]}; renderDeck(); selectSlideForPreview(0); closeModal('modal-search'); });
     host.querySelectorAll('[data-qs]').forEach(el => el.onclick = () => { openSongInDeck(sHits[Number(el.dataset.qs)].id, false); closeModal('modal-search'); });
   }
   document.getElementById('quick-search-input').oninput = runQuickSearch;
@@ -3745,22 +3790,14 @@
   document.getElementById('btn-open-import').onclick = () => openModal('modal-import');
   document.getElementById('btn-import-songs').onclick = () => openModal('modal-import');
   document.getElementById('btn-import-bible').onclick = () => openModal('modal-import');
-  document.getElementById('btn-add-media').onclick = () => document.getElementById('universal-file-input').click();
   document.getElementById('btn-run-selftest').onclick = () => execSelfTest(true);
   document.getElementById('btn-rerun-selftest').onclick = () => execSelfTest(false);
   document.getElementById('btn-open-settings').onclick = () => openModal('modal-settings');
   document.getElementById('btn-new-song').onclick = () => openSongEditor(null);
-  document.getElementById('btn-add-announcement').onclick = () => { editorMode='announcement'; document.getElementById('editor-modal-title').textContent='New Announcement'; document.getElementById('ed-song-meta-row').classList.add('hidden'); document.getElementById('ed-title').value='Announcement'; document.getElementById('ed-body').value='[Announcement]\nGrace & Mercy Haitian Baptist Church\nBring the Gospel to Your Door.'; openModal('modal-editor'); };
-  document.getElementById('btn-save-service').onclick = () => { saveAll(); toast('Service saved offline.', 'ok'); };
-  document.getElementById('btn-export-service').onclick = () => { const b = new Blob([JSON.stringify({type:'service',agenda:library.agenda},null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='grace-mercy-service.json'; a.click(); };
   document.getElementById('btn-export-songs').onclick = () => { const b = new Blob([JSON.stringify({type:'songs',songs:library.songs},null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='grace-mercy-songs.json'; a.click(); };
   document.getElementById('btn-export-theme').onclick = () => { const th=getThemeById(liveState.themeId); const b = new Blob([JSON.stringify({type:'theme',theme:th},null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=`${th.id}.gmtheme.json`; a.click(); };
   document.getElementById('btn-import-theme').onclick = () => document.getElementById('universal-file-input').click();
-  document.getElementById('btn-import-service').onclick = () => { const i=document.createElement('input'); i.type='file'; i.accept='.json'; i.onchange=async()=>{ if(!i.files[0])return; const d=JSON.parse(await i.files[0].text()); if(Array.isArray(d.agenda)){library.agenda=d.agenda;saveAll();renderAgenda();} }; i.click(); };
-  document.getElementById('btn-clear-agenda').onclick = () => { library.agenda=[]; saveAll(); renderAgenda(); };
-  document.getElementById('btn-deck-to-agenda').onclick = () => { if(!currentDeck.slides.length)return; library.agenda.push({id:C.makeId('ag'),type:currentDeck.sourceType==='song'?'song':currentDeck.sourceType==='scripture'?'scripture':'announcement',refId:currentDeck.sourceId||undefined,title:currentDeck.title,meta:currentDeck.slides.length+' slides',slides:currentDeck.sourceType==='song'?undefined:currentDeck.slides}); saveAll(); renderAgenda(); toast('Added to Service.','ok'); };
-  document.getElementById('btn-clear-backdrop').onclick = () => { programRenderer.setBackdrop(null); previewRenderer.setBackdrop(null); pushLive({backdropId:null}); renderMedia(); };
-  document.getElementById('btn-reset-factory').onclick = async () => { library.songs=JSON.parse(JSON.stringify(C.GM_PUBLIC_DOMAIN_DATA.songs)); library.verses=[...C.GM_PUBLIC_DOMAIN_DATA.verses]; library.agenda=JSON.parse(JSON.stringify(C.GM_PUBLIC_DOMAIN_DATA.agenda)); customThemes=[]; await saveAll(); populateBibleTranslations(); renderSongs(); renderBible(); renderAgenda(); renderThemes(); closeModal('modal-settings'); toast('Library reset.', 'ok'); };
+  document.getElementById('btn-reset-factory').onclick = async () => { library.songs=JSON.parse(JSON.stringify(C.GM_PUBLIC_DOMAIN_DATA.songs)); library.verses=bundledVerseRecords(); customThemes=[]; await saveAll(); populateBibleTranslations(); renderSongs(); renderBible(); renderThemes(); closeModal('modal-settings'); toast('Library reset.', 'ok'); };
 
   document.getElementById('btn-take-live').onclick = takePreviewLive;
   document.getElementById('btn-prev-slide').onclick = () => stepSlide(-1);
@@ -3779,6 +3816,7 @@
   document.getElementById('bible-primary').onchange = renderBible;
   document.getElementById('bible-secondary').onchange = renderBible;
   document.getElementById('bible-bilingual').onchange = renderBible;
+  document.querySelectorAll('input[name="bible-testament"]').forEach(r => r.onchange = () => { bibleTestament = r.value; bibleBook = null; bibleChapter = null; renderBibleBrowser(); });
   document.getElementById('idle-title-input').oninput = (e) => { previewState.idleTitle=e.target.value; pushLive({idleTitle:e.target.value}); savePrefs(); };
   document.getElementById('idle-sub-input').oninput = (e) => { previewState.idleSub=e.target.value; pushLive({idleSub:e.target.value}); savePrefs(); };
   document.getElementById('opt-show-logo').onchange = (e) => { previewState.showLogo=e.target.checked; pushLive({showLogo:e.target.checked}); savePrefs(); };
@@ -3819,15 +3857,13 @@
   setInterval(() => { document.getElementById('status-clock').textContent = new Date().toLocaleTimeString([], {hour12:false}); }, 1000);
 
   // Instant synchronous boot + non-blocking hydration
-  populateBibleTranslations(); renderAgenda(); renderSongs(); renderBible(); renderMedia(); renderThemes(); renderPlatforms(); renderDeviceChecklist();
-  if (library.agenda.length) loadAgendaItem(0, false);
+  populateBibleTranslations(); renderSongs(); renderBible(); renderThemes(); renderPlatforms(); renderDeviceChecklist();
   updateMonitorLabels(); updatePresetChips(); sync.broadcastState(liveState);
   document.getElementById('status-clock').textContent = new Date().toLocaleTimeString([], {hour12:false});
   requestAnimationFrame(tick);
   deviceMgr.enumerate().then(() => renderDeviceChecklist()).catch(() => {});
   loadAll().then(() => {
-    populateBibleTranslations(); renderAgenda(); renderSongs(); renderBible(); renderMedia(); renderThemes(); renderPlatforms();
-    if (activeAgendaIdx < 0 && library.agenda.length) loadAgendaItem(0, false);
+    populateBibleTranslations(); renderSongs(); renderBible(); renderThemes(); renderPlatforms();
     updateMonitorLabels(); updatePresetChips(); sync.broadcastState(liveState);
   }).catch(() => {});
 })();
