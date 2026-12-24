@@ -357,6 +357,9 @@
     font-size: 10.5px; color: var(--text-2); gap: 10px;
   }
   .kbd { display: inline-block; padding: 0 4px; border-radius: 3px; background: var(--bg-2); border: 1px solid var(--border-bright); font-family: var(--font-mono); font-size: 9.5px; color: var(--text-1); }
+  .upd-status { color: var(--text-1); }
+  .upd-status.ok { color: var(--ok); }
+  .upd-status.err { color: #f87171; }
 
   /* Modals & Toasts */
   .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.76); display: none; align-items: center; justify-content: center; z-index: 900; padding: 20px; }
@@ -713,6 +716,11 @@
   <footer class="statusbar">
     <div><span class="kbd">Space</span> Live · <span class="kbd">←/→</span> Slides · <span class="kbd">L</span> Idle · <span class="kbd">C</span> Clear · <span class="kbd">B</span> Blackout · <span class="kbd">Ctrl+K</span> Search</div>
     <div class="row">
+      <span id="status-version">App Church v2.0.0</span>
+      <button class="btn xs brand" id="btn-check-updates">Check for Updates</button>
+      <span id="update-status" class="upd-status"></span>
+    </div>
+    <div class="row">
       <span id="status-theme">Preset: Sunday Service</span> ·
       <span id="status-runtime">Browser App Mode</span> ·
       <span id="status-sync">Mirror: Standby</span> ·
@@ -840,6 +848,14 @@
       <div class="card">
         <div class="card-title">Built-in Self-Test <button class="btn xs brand" id="btn-rerun-selftest">Run Checks</button></div>
         <div id="selftest-report" class="log-box" style="max-height:170px;">Click Run Checks to verify parsers, SQLite 3, sync hash, themes, and failover buffer.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Software Updates <span class="tiny muted" id="settings-version">Installed version: v2.0.0</span></div>
+        <div class="row">
+          <button class="btn sm brand" id="btn-check-updates-settings">Check for Updates</button>
+          <span id="settings-update-status" class="tiny"></span>
+        </div>
+        <div class="tiny muted">App Church checks GitHub Releases (dodavagame-bot/app-church) for a newer version. When one is published, it downloads the installer in the background, verifies it, and offers a one-click Restart &amp; Install — no need to browse GitHub.</div>
       </div>
       <div class="row-between">
         <button class="btn danger sm" id="btn-reset-factory">Reset Local Library to Defaults</button>
@@ -4100,6 +4116,74 @@
   document.getElementById('btn-run-selftest').onclick = () => execSelfTest(true);
   document.getElementById('btn-rerun-selftest').onclick = () => execSelfTest(false);
   document.getElementById('btn-open-settings').onclick = () => openModal('modal-settings');
+
+  // ===== In-app updater UI (electron-updater via the native bridge) =====
+  // Status-bar button + settings-modal button share one state machine driven
+  // by the main-process updater (states: checking / available / up-to-date /
+  // downloading % / downloaded / error / unsupported). In a plain browser
+  // (no Electron bridge) the controls stay visible and answer with a clear
+  // "installed app only" fallback instead of failing silently.
+  const updBtn = document.getElementById('btn-check-updates');
+  const updStatus = document.getElementById('update-status');
+  const updBtnSettings = document.getElementById('btn-check-updates-settings');
+  const updStatusSettings = document.getElementById('settings-update-status');
+  const updBridge = (isNative && native && typeof native.checkForUpdates === 'function') ? native : null;
+  let updPhase = 'idle';
+  function renderUpdateStatus(st) {
+    if (!st || !st.state) return;
+    updPhase = st.state;
+    let label = 'Check for Updates';
+    let busy = false;
+    if (st.state === 'checking') { label = 'Checking…'; busy = true; }
+    else if (st.state === 'available') { label = 'Download Update'; }
+    else if (st.state === 'downloading') { label = 'Downloading… ' + (st.percent || 0) + '%'; busy = true; }
+    else if (st.state === 'downloaded') { label = 'Restart & Install'; }
+    else if (st.state === 'error') { label = 'Retry'; }
+    [updBtn, updBtnSettings].forEach(b => { if (b) { b.textContent = label; b.disabled = busy; } });
+    const msg = st.message || '';
+    if (updStatus) {
+      updStatus.textContent = msg;
+      updStatus.classList.toggle('err', st.state === 'error' || st.state === 'unsupported');
+      updStatus.classList.toggle('ok', st.state === 'up-to-date' || st.state === 'downloaded');
+    }
+    if (updStatusSettings) updStatusSettings.textContent = msg;
+  }
+  async function onUpdateButton() {
+    if (!updBridge) {
+      renderUpdateStatus({ state: 'unsupported', message: 'Update checks run in the installed Windows app (not in this browser view).' });
+      toast('Updates are available in the installed Windows app.', 'warn');
+      return;
+    }
+    try {
+      if (updPhase === 'available') {
+        renderUpdateStatus({ state: 'downloading', percent: 0, message: 'Downloading update… 0%' });
+        const st = await updBridge.downloadUpdate();
+        if (st) renderUpdateStatus(st);
+      } else if (updPhase === 'downloaded') {
+        toast('Closing App Church to install the update…', 'ok');
+        await updBridge.installUpdate();
+      } else {
+        renderUpdateStatus({ state: 'checking', message: 'Checking for updates…' });
+        const st = await updBridge.checkForUpdates();
+        if (st) renderUpdateStatus(st);
+      }
+    } catch (e) {
+      renderUpdateStatus({ state: 'error', message: 'Update failed: ' + ((e && e.message) || e) + ' Tap Retry to try again.' });
+    }
+  }
+  if (updBtn) updBtn.onclick = onUpdateButton;
+  if (updBtnSettings) updBtnSettings.onclick = onUpdateButton;
+  if (updBridge && typeof updBridge.onUpdateStatus === 'function') updBridge.onUpdateStatus(renderUpdateStatus);
+  if (updBridge && typeof updBridge.getAppVersion === 'function') {
+    updBridge.getAppVersion().then(v => {
+      if (!v) return;
+      const sv = document.getElementById('status-version');
+      if (sv) sv.textContent = 'App Church v' + v;
+      const setv = document.getElementById('settings-version');
+      if (setv) setv.textContent = 'Installed version: v' + v;
+    }).catch(() => {});
+    if (typeof updBridge.getUpdateState === 'function') updBridge.getUpdateState().then(st => { if (st && st.state && st.state !== 'idle') renderUpdateStatus(st); }).catch(() => {});
+  }
   document.getElementById('btn-new-song').onclick = () => openSongEditor(null);
   document.getElementById('btn-export-songs').onclick = () => { const b = new Blob([JSON.stringify({type:'songs',songs:library.songs},null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='grace-mercy-songs.json'; a.click(); };
   document.getElementById('btn-export-theme').onclick = () => { const th=getThemeById(liveState.themeId); const b = new Blob([JSON.stringify({type:'theme',theme:th},null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=`${th.id}.gmtheme.json`; a.click(); };
