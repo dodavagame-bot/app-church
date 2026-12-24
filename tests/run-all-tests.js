@@ -339,7 +339,7 @@ test('Songs wiring: dataset script tag, bundled merge, builder ships songs/', ()
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop', 'package.json'), 'utf8'));
   const froms = [...pkg.build.files, ...pkg.build.extraResources].filter(e => typeof e === 'object').map(e => e.from);
   assert(froms.filter(f => f === '../songs').length === 2, 'Builder must ship ../songs in files + extraResources');
-  assert.strictEqual(pkg.version, '2.0.1', 'Version must be 2.0.1 (owner-ordered bump 2026-12-24)');
+  assert.strictEqual(pkg.version, '2.0.2', 'Version must be 2.0.2 (owner-ordered bump 2026-12-24)');
 });
 
 console.log('\n4e) Real Electron App — No Edge/Browser Launcher Audit (owner order 2026-12-24)');
@@ -373,7 +373,7 @@ test('Launcher scripts never open Edge/Chrome/a browser (no msedge, no --app=, n
 test('electron-builder config: real NSIS installer, App Church identity, own icon, shortcuts', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop', 'package.json'), 'utf8'));
   const b = pkg.build;
-  assert.strictEqual(pkg.version, '2.0.1', 'Version must be 2.0.1 (owner-ordered bump 2026-12-24)');
+  assert.strictEqual(pkg.version, '2.0.2', 'Version must be 2.0.2 (owner-ordered bump 2026-12-24)');
   assert.strictEqual(b.appId, 'com.appchurch.desktop',
     'appId must be exactly com.appchurch.desktop (owner order 2026-12-24), got: ' + b.appId);
   assert.strictEqual(b.directories && b.directories.output, 'dist',
@@ -381,7 +381,7 @@ test('electron-builder config: real NSIS installer, App Church identity, own ico
   assert.strictEqual(b.productName, 'App Church', 'productName must be "App Church"');
   assert.deepStrictEqual(b.win.target, ['nsis'], 'win target must be nsis only');
   assert.strictEqual(b.win.artifactName, 'App-Church-Setup-v${version}.exe',
-    'artifactName must produce App-Church-Setup-v<version>.exe (App-Church-Setup-v2.0.1.exe at the current version)');
+    'artifactName must produce App-Church-Setup-v<version>.exe (App-Church-Setup-v2.0.2.exe at the current version)');
   const iconPath = path.join(ROOT, 'desktop', b.win.icon);
   assert(fs.existsSync(iconPath), 'win.icon file missing: ' + b.win.icon);
   const ico = fs.readFileSync(iconPath);
@@ -495,19 +495,14 @@ test('Grace & Mercy theme: registered, pure black, blue dove emblem, clean brand
   assert.strictEqual(th.bgBottom, '#000000', 'Theme background must be pure black (bottom)');
   assert.strictEqual(th.brandTitle, 'Grace & Mercy', 'Branding title must be "Grace & Mercy"');
   assert.strictEqual(th.brandSub, 'Haitian Baptist Church', 'Branding sub must be "Haitian Baptist Church"');
-  assert.strictEqual(th.emblem, 'assets/grace-mercy-dove.svg', 'Theme must reference the dove emblem asset');
-  const svgPath = path.join(ROOT, 'assets', 'grace-mercy-dove.svg');
-  assert(fs.existsSync(svgPath), 'Emblem asset missing: assets/grace-mercy-dove.svg');
-  const svg = fs.readFileSync(svgPath, 'utf8');
-  assert(svg.includes('<svg') && svg.includes('</svg>'), 'Emblem must be a real SVG file');
-  // Every hex color in the emblem must be blue-family or achromatic (blue >= red)
-  const hexes = [...new Set([...svg.matchAll(/#[0-9a-fA-F]{6}\b/g)].map(m => m[0]))];
-  assert(hexes.length >= 4, 'Emblem should use several water-blue colors');
-  for (const hx of hexes) {
-    const r = parseInt(hx.slice(1, 3), 16), g = parseInt(hx.slice(3, 5), 16), b = parseInt(hx.slice(5, 7), 16);
-    assert(b >= r, `Emblem color ${hx} is not blue-family (orange/red hues are banned)`);
-  }
-  assert(!/orange/i.test(svg), 'Emblem must not reference orange');
+  // v2.0.2: the emblem is the professional dove PNG (blue water tones on
+  // pure black, visually verified); the hand-drawn SVG is retired to an
+  // unused fallback file.
+  assert.strictEqual(th.emblem, 'assets/grace-mercy-dove.png', 'Theme must reference the professional dove PNG emblem');
+  const pngPath = path.join(ROOT, 'assets', 'grace-mercy-dove.png');
+  assert(fs.existsSync(pngPath), 'Emblem asset missing: assets/grace-mercy-dove.png');
+  assert(fs.readFileSync(pngPath).subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])),
+    'Emblem must be a real PNG file');
   // No orange anywhere in the theme definition itself
   const def = JSON.stringify(th);
   assert(!/orange|#f97316|#fb923c|#ff8c00/i.test(def), 'Theme definition contains orange');
@@ -588,7 +583,7 @@ test('Updater config: electron-updater dependency + GitHub publish provider, NSI
   assert.deepStrictEqual(pkg.build.publish,
     [{ provider: 'github', owner: 'dodavagame-bot', repo: 'app-church' }],
     'build.publish must point electron-updater at github dodavagame-bot/app-church');
-  assert.strictEqual(pkg.version, '2.0.1', 'Version must be 2.0.1 (owner-ordered bump 2026-12-24)');
+  assert.strictEqual(pkg.version, '2.0.2', 'Version must be 2.0.2 (owner-ordered bump 2026-12-24)');
   assert.strictEqual(pkg.build.appId, 'com.appchurch.desktop', 'appId must stay com.appchurch.desktop');
   assert.strictEqual(pkg.build.win.artifactName, 'App-Church-Setup-v${version}.exe',
     'artifactName must stay App-Church-Setup-v${version}.exe');
@@ -633,7 +628,7 @@ test('Updater UI: status-bar button + status line + settings entry, identical in
   }
   assert(html.includes('Check for Updates'), 'Update button label missing');
   assert(html.includes('Restart & Install'), 'Ready-to-install button state missing');
-  assert(html.includes('App Church v2.0.1'), 'Current version must be shown in the status bar');
+  assert(html.includes('App Church v2.0.2'), 'Current version must be shown in the status bar');
   assert(html.includes('onUpdateStatus'), 'Renderer must subscribe to updater status events');
   assert(html.includes('installed Windows app'), 'Browser/no-bridge fallback message missing');
 });
@@ -662,8 +657,8 @@ test('README: H1 "App Church Dodava" + alias download link at the very top', () 
   assert(aliasIdx > -1, 'README missing the stable alias download URL');
   assert(aliasIdx < readme.indexOf('## Install'), 'Alias download link must sit at the top, before the Install section');
   assert(readme.includes('Download Latest Windows Installer'), 'README missing the prominent download heading');
-  assert(readme.includes('https://github.com/dodavagame-bot/app-church/releases/download/v2.0.1/App-Church-Setup-v2.0.1.exe'),
-    'README missing the direct versioned v2.0.1 installer link');
+  assert(readme.includes('https://github.com/dodavagame-bot/app-church/releases/download/v2.0.2/App-Church-Setup-v2.0.2.exe'),
+    'README missing the direct versioned v2.0.2 installer link');
   assert(readme.includes('More info'), 'README install steps must include the SmartScreen "More info" note');
   assert(!/app-church\.zip/.test(readme), 'README must not link the retired app-church.zip asset');
 });
@@ -691,7 +686,7 @@ test('Pages landing page: big Download button starts on the releases page; versi
   assert(!page.includes('releases/latest/download/app-church.zip'), 'Landing page must not link the retired app-church.zip asset');
   assert(page.includes('https://api.github.com/repos/dodavagame-bot/app-church/releases/latest'),
     'Version line must fetch the latest release from the GitHub API');
-  assert(page.includes('Latest version: v2.0.1'), 'Static fallback "Latest version: v2.0.1" missing');
+  assert(page.includes('Latest version: v2.0.2'), 'Static fallback "Latest version: v2.0.2" missing');
   assert(page.includes('tag_name'), 'Version script must display the release tag_name');
   assert(page.includes('https://github.com/dodavagame-bot/app-church/releases'), '"View all releases" link missing');
   assert(page.includes('More info'), 'Install steps must include the SmartScreen "More info" note');
@@ -857,23 +852,168 @@ test('GO LIVE plan: every ready platform streams; manual-only never blocks; refu
   assert(html.includes('toast(plan.refusal, \'warn\')'), 'GO LIVE must surface the generic refusal once');
 });
 
-test('Version 2.0.1: package.json, status bar, README + Pages fallback all track the bump', () => {
+test('Version 2.0.2: package.json, status bar, README + Pages fallback all track the bump', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop', 'package.json'), 'utf8'));
-  assert.strictEqual(pkg.version, '2.0.1', 'desktop/package.json version must be 2.0.1');
+  assert.strictEqual(pkg.version, '2.0.2', 'desktop/package.json version must be 2.0.2');
   assert.strictEqual(pkg.build.win.artifactName, 'App-Church-Setup-v${version}.exe',
-    'artifactName template must stay versioned (produces App-Church-Setup-v2.0.1.exe)');
-  assert(html.includes('App Church v2.0.1'), 'Status bar must show App Church v2.0.1');
-  assert(html.includes("VERSION: '2.0.1'"), 'GM_CONSTANTS.VERSION must be 2.0.1');
+    'artifactName template must stay versioned (produces App-Church-Setup-v2.0.2.exe)');
+  assert(html.includes('App Church v2.0.2'), 'Status bar must show App Church v2.0.2');
+  assert(html.includes("VERSION: '2.0.2'"), 'GM_CONSTANTS.VERSION must be 2.0.2');
   const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
-  assert(readme.includes('releases/download/v2.0.1/App-Church-Setup-v2.0.1.exe'), 'README versioned link must track v2.0.1');
+  assert(readme.includes('releases/download/v2.0.2/App-Church-Setup-v2.0.2.exe'), 'README versioned link must track v2.0.2');
   assert(readme.includes('releases/latest/download/App-Church-Setup.exe'), 'README stable alias link must stay unchanged');
   const page = fs.readFileSync(path.join(ROOT, 'docs', 'index.html'), 'utf8');
-  assert(page.includes('Latest version: v2.0.1'), 'Pages static fallback must say "Latest version: v2.0.1"');
+  assert(page.includes('Latest version: v2.0.2'), 'Pages static fallback must say "Latest version: v2.0.2"');
   const notes = fs.readFileSync(path.join(ROOT, 'RELEASE_NOTES.md'), 'utf8');
   assert(/Grace & Mercy/.test(notes) && /OAuth/.test(notes) && /Go Live/i.test(notes),
     'RELEASE_NOTES.md must brief the release notes the workflow publishes');
   const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-windows.yml'), 'utf8');
   assert(wf.includes('RELEASE_NOTES.md'), 'Workflow must use RELEASE_NOTES.md when creating a new release');
+});
+
+console.log('\n4j) v2.0.2 Round — Professional Dove PNG, Connect Always Opens the Browser (owner orders 2026-12-24 18:13 EST)');
+test('Dove emblem: idle scene renders the professional PNG in both HTML copies; PNG ships in assets/ and docs/assets/', () => {
+  assert(html.includes("emblem: 'assets/grace-mercy-dove.png'"), 'Grace & Mercy theme must use the professional dove PNG');
+  assert(!html.includes("emblem: 'assets/grace-mercy-dove.svg'"), 'The hand-drawn SVG must no longer be the theme emblem');
+  const docsHtml = fs.readFileSync(path.join(ROOT, 'docs', 'app church.html'), 'utf8');
+  assert(docsHtml.includes("emblem: 'assets/grace-mercy-dove.png'"), 'docs/ copy of the app must use the dove PNG too');
+  const pngHead = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+  for (const rel of ['assets/grace-mercy-dove.png', 'docs/assets/grace-mercy-dove.png']) {
+    const f = path.join(ROOT, rel);
+    assert(fs.existsSync(f), 'Missing dove PNG: ' + rel);
+    assert(fs.readFileSync(f).subarray(0, 4).equals(pngHead), rel + ' is not a real PNG');
+  }
+  assert(fs.existsSync(path.join(ROOT, 'assets', 'grace-mercy-dove.svg')), 'The SVG must stay in the repo as an unused fallback');
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop', 'package.json'), 'utf8'));
+  assert(JSON.stringify(pkg.build.extraResources).includes('"../assets"'),
+    'extraResources must ship the whole assets/ folder (dove PNG included)');
+});
+
+test('Connect chain: renderer -> preload -> main -> oauth-manager hops all match', () => {
+  const preload = fs.readFileSync(path.join(ROOT, 'desktop', 'preload.js'), 'utf8');
+  const main = fs.readFileSync(path.join(ROOT, 'desktop', 'main.js'), 'utf8');
+  const mgr = fs.readFileSync(path.join(ROOT, 'desktop', 'oauth-manager.js'), 'utf8');
+  assert(html.includes('native.oauthConnect(pid)'), 'Renderer Connect must call churchNative.oauthConnect');
+  assert(preload.includes("oauthConnect: (platform) => ipcRenderer.invoke('gm:oauth-connect', platform)"),
+    'Preload must bridge oauthConnect to gm:oauth-connect');
+  assert(main.includes("ipcMain.handle('gm:oauth-connect'"), 'Main must handle gm:oauth-connect');
+  assert(main.includes('oauth.startConnect(pid)'),
+    'Main must route Connect through oauth.startConnect (the v2.0.1 route into startOAuthFlow dead-ended at the preflight modal)');
+  assert(mgr.includes('async function startConnect(pid)'), 'oauth-manager must provide the startConnect dispatcher');
+  assert(mgr.includes('shell.openExternal'), 'oauth-manager must open pages via shell.openExternal');
+});
+
+test('Client ID save path: in-app field + Save wired through preload + main into the app config store', () => {
+  const preload = fs.readFileSync(path.join(ROOT, 'desktop', 'preload.js'), 'utf8');
+  const main = fs.readFileSync(path.join(ROOT, 'desktop', 'main.js'), 'utf8');
+  const mgr = fs.readFileSync(path.join(ROOT, 'desktop', 'oauth-manager.js'), 'utf8');
+  assert(html.includes('data-save-client-id'), 'Platform card must render a Save button for the Client ID');
+  assert(html.includes('data-client-id-for'), 'Platform card must render the Client ID text field');
+  assert(html.includes('Browser opened: create the free app ID there, paste it here once.'),
+    'Setup panel must carry the exact guidance text');
+  assert(html.includes('native.oauthSaveClientId(pid, val)'), 'Save must go through the native bridge');
+  assert(preload.includes("oauthSaveClientId: (platform, clientId) => ipcRenderer.invoke('gm:oauth-save-client-id', platform, clientId)"),
+    'Preload must bridge oauthSaveClientId to gm:oauth-save-client-id');
+  assert(main.includes("ipcMain.handle('gm:oauth-save-client-id'"), 'Main must handle gm:oauth-save-client-id');
+  assert(main.includes('oauth.saveClientId(pid, clientId)'), 'Main must call oauth.saveClientId');
+  assert(mgr.includes('function saveClientId(pid, clientId)'), 'oauth-manager must implement saveClientId');
+  // The setup-needed result must NOT open the old modal dead end anymore:
+  const at = html.indexOf("res.reason === 'setup_needed'");
+  assert(at >= 0, 'Renderer must handle the setup_needed result');
+  assert(!html.slice(at, at + 800).includes('openOAuthModal'),
+    'setup_needed must expand the in-card Client ID panel, not the modal');
+});
+
+test('Developer console map: every platform points at its official app-registration page', () => {
+  const oauth = require(path.join(ROOT, 'desktop', 'oauth-manager.js'));
+  assert.deepStrictEqual(oauth.DEV_CONSOLE_URLS, {
+    youtube: 'https://console.cloud.google.com/apis/credentials',
+    facebook: 'https://developers.facebook.com/apps/',
+    instagram: 'https://developers.facebook.com/apps/',
+    twitch: 'https://dev.twitch.tv/console/apps',
+    tiktok: 'https://developers.tiktok.com/'
+  });
+});
+
+test('OAuth behavior probe: unconfigured Connect opens the developer console; saveClientId persists; configured Connect opens the authorize URL', () => {
+  const { execFileSync } = require('child_process');
+  const os = require('os');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gm-oauth-probe-'));
+  const probeSrc = [
+    "'use strict';",
+    "const Module = require('module');",
+    "const fs = require('fs');",
+    "const path = require('path');",
+    "const http = require('http');",
+    "const home = process.argv[3];",
+    "const opened = [];",
+    "const fakeElectron = {",
+    "  app: { getPath: () => home },",
+    "  shell: { openExternal: async (url) => { opened.push(url); return true; } },",
+    "  safeStorage: null",
+    "};",
+    "const origLoad = Module._load;",
+    "Module._load = function (req) {",
+    "  if (req === 'electron') return fakeElectron;",
+    "  return origLoad.apply(this, arguments);",
+    "};",
+    "process.chdir(home);",
+    "const oauth = require(process.argv[2]);",
+    "Module._load = origLoad;",
+    "(async () => {",
+    "  const out = {};",
+    "  opened.length = 0;",
+    "  const r1 = await oauth.startConnect('twitch');",
+    "  out.unconfigured = { reason: r1.reason, opened: opened.slice(), devConsoleUrl: r1.devConsoleUrl, message: r1.message };",
+    "  const sv = oauth.saveClientId('twitch', 'twitch-real-client-id-123');",
+    "  out.save = { ok: sv.ok, configured: sv.configured };",
+    "  out.statusAfterSave = oauth.getConfigStatus().twitch;",
+    "  out.savedFileExists = fs.existsSync(path.join(home, 'oauth-config.json'));",
+    "  opened.length = 0;",
+    "  const p = oauth.startConnect('twitch');",
+    "  for (let i = 0; i < 60 && !opened.length; i++) await new Promise(r => setTimeout(r, 100));",
+    "  out.configuredOpened = opened.slice();",
+    "  await new Promise((resolve) => {",
+    "    const req = http.get('http://127.0.0.1:48123/oauth/callback?error=access_denied&state=probe', (res) => { res.resume(); res.on('end', resolve); });",
+    "    req.on('error', resolve);",
+    "  });",
+    "  const r3 = await p;",
+    "  out.configuredResult = { connected: r3.connected, reason: r3.reason };",
+    "  console.log(JSON.stringify(out));",
+    "  process.exit(0);",
+    "})().catch((e) => { console.error('PROBE ERROR', e && e.message); process.exit(3); });"
+  ].join('\n');
+  const probePath = path.join(tmp, 'probe.js');
+  fs.writeFileSync(probePath, probeSrc);
+  try {
+    const out = execFileSync(process.execPath,
+      [probePath, path.join(ROOT, 'desktop', 'oauth-manager.js'), tmp],
+      { timeout: 30000, encoding: 'utf8' });
+    const r = JSON.parse(out.trim().split('\n').pop());
+    // Unconfigured: Connect opens the Twitch developer console, not a menu.
+    assert.strictEqual(r.unconfigured.reason, 'setup_needed');
+    assert.deepStrictEqual(r.unconfigured.opened, ['https://dev.twitch.tv/console/apps'],
+      'Unconfigured Connect must open the developer console in the browser');
+    assert.strictEqual(r.unconfigured.devConsoleUrl, 'https://dev.twitch.tv/console/apps');
+    assert.strictEqual(r.unconfigured.message, 'Browser opened: create the free app ID there, paste it here once.');
+    // Save: persists into the app config store and flips the platform to configured.
+    assert.strictEqual(r.save.ok, true, 'saveClientId must accept a real-looking Client ID');
+    assert.strictEqual(r.save.configured, true, 'Platform must report configured right after save');
+    assert.strictEqual(r.savedFileExists, true, 'saveClientId must write the userData oauth-config.json');
+    assert.strictEqual(r.statusAfterSave.configured, true, 'getConfigStatus must see the saved Client ID');
+    // Configured: Connect opens the official authorize URL with the saved ID + loopback redirect.
+    assert.strictEqual(r.configuredOpened.length, 1, 'Configured Connect must open exactly one browser page');
+    const url = r.configuredOpened[0];
+    assert(url.startsWith('https://id.twitch.tv/oauth2/authorize'), 'Configured Connect must open the Twitch authorize URL, got: ' + url);
+    assert(url.includes('client_id=twitch-real-client-id-123'), 'Authorize URL must carry the saved Client ID');
+    assert(url.includes('redirect_uri=http%3A%2F%2F127.0.0.1%3A48123%2Foauth%2Fcallback'),
+      'Authorize URL must use the loopback redirect');
+    // The denied callback resolves as a failure — never a fake connection.
+    assert.strictEqual(r.configuredResult.connected, false);
+    assert.strictEqual(r.configuredResult.reason, 'access_denied');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });
 
 console.log('\n5) Licensing & Branding Checks');
