@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('churchNative', {
   listDisplays: () => ipcRenderer.invoke('gm:list-displays'),
   getRecordingsDir: () => ipcRenderer.invoke('gm:get-recordings-dir'),
   oauthConnect: (platform) => ipcRenderer.invoke('gm:oauth-connect', platform),
+  oauthSaveClientId: (platform, clientId) => ipcRenderer.invoke('gm:oauth-save-client-id', platform, clientId),
   oauthDisconnect: (platform) => ipcRenderer.invoke('gm:oauth-disconnect', platform),
   getOAuthStatus: () => ipcRenderer.invoke('gm:oauth-status'),
   startMultistream: (cfg) => ipcRenderer.invoke('gm:start-multistream', cfg),
