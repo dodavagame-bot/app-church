@@ -1,4 +1,149 @@
 ================================================================================
+APP CHURCH v2.0.1 - GRACE & MERCY SCREEN CLEARING, BROWSER OAUTH SIGN-IN,
+MULTI-PLATFORM GO LIVE ROUND
+(owner's exact orders, 2026-12-24 17:12 EST)
+Grace & Mercy Haitian Baptist Church of Tampa
+================================================================================
+
+VERSION BUMP: 2.0.0 -> 2.0.1 (owner-ordered this round; NOT v3).
+desktop/package.json "version" is 2.0.1, so the NSIS artifactName template
+produces App-Church-Setup-v2.0.1.exe. The README versioned download link,
+the Pages landing page static fallback ("Latest version: v2.0.1"), the
+in-app status bar / settings version labels and GM_CONSTANTS.VERSION all
+track 2.0.1. The stable alias link (releases/latest/download/App-Church-
+Setup.exe) is unchanged. Still ZERO user login / sign-up / billing screens
+(the no-auth audit passes); the streaming OAuth below is the church's own
+platform sign-in, explicitly ordered by the owner.
+
+1) GRACE & MERCY THEME CLEARS THE SCREEN
+   - New GM_CORE.graceMercyScenePatch(): the explicit emblem-scene state
+     (themeId 'grace-mercy', mode/scene 'idle', every text field emptied,
+     isBible false, backdropId 'grace-mercy').
+   - New applyThemeSelection(id) routes BOTH theme entry points (Themes
+     grid cards and the preset chips). For 'grace-mercy' it exits Bible
+     mode, empties the deck, and pushes the emblem scene live: any active
+     Bible verse / psalm / song / text disappears immediately and ONLY the
+     centered church name + blue water dove emblem on pure black shows —
+     on the Live Preview AND the mirrored output/front views (the state
+     rides the normal sync; output views treat backdropId 'grace-mercy'
+     as "no image backdrop" and clear any custom background image).
+   - Selecting a Bible verse afterwards switches the screen to the verse
+     (existing behavior); clicking the Grace & Mercy theme again clears
+     the verse again. All other themes keep their previous behavior.
+   - The idle-branding renderer now draws the church name in the theme's
+     blue accent on the grace-mercy scene (blue name + blue dove).
+
+2) BROWSER-BASED OAUTH SIGN-IN FOR ALL PLATFORMS (YouTube, Facebook,
+   Twitch, Instagram, TikTok)
+   - REMOVED every manual streaming input: the "Advanced (Manual RTMP /
+     Backup)" menu with its RTMP URL + stream-key fields and FFmpeg /
+     reconnect-test buttons, the OAuth modal's channel/handle input, and
+     the "Mark Connected (Session)" manual fake-connect button. Platform
+     cards now show only the platform name, its status, and one button.
+   - The card button toggles: Connect -> Disconnect. Connect runs the
+     existing loopback PKCE OAuth flow in desktop/oauth-manager.js: the
+     platform's official authorize page opens in the user's DEFAULT
+     BROWSER (shell.openExternal) with redirect_uri
+     http://127.0.0.1:<port>/oauth/callback (the loopback server also
+     answers on /callback). On success the browser page now says exactly:
+     "Connected! You can now go back to App Church." Failure callbacks
+     serve a plain "Connection failed." page and leave the platform
+     disconnected. A successful exchange stores the token in the existing
+     DPAPI/safeStorage store and the card shows the account/channel name
+     the provider returns.
+   - Disconnect clears the saved session (best-effort provider token
+     revocation for Google/Twitch, local token always deleted) and the
+     button switches back to Connect.
+   - TikTok rides the same framework with its official quirks honored:
+     client_key on the authorize URL and the JSON token exchange.
+     Instagram/TikTok GO LIVE remains manual-only (Live Producer), as
+     before — their Connect/Disconnect toggle works the same way.
+   - HONESTY RULE KEPT: with a placeholder/missing church Client ID,
+     Connect still stops at the preflight and shows "Setup needed — add
+     the church Client ID" with the instructions modal. No Client IDs or
+     secrets were invented; real end-to-end sign-in still needs the
+     church's own Client IDs in config/oauth-config.json.
+
+3) MULTI-PLATFORM GO LIVE
+   - New GM_CORE.goLivePlan(platforms, accounts): GO LIVE now streams to
+     EVERY ready platform simultaneously — 1 ready platform streams
+     alone, 4 ready platforms all stream together (one multistream call
+     with all target ids). Manual-only platforms are reported as notes,
+     never as errors, and never block the others. The old per-platform
+     skip list and the "connect a platform (YouTube, ...) first" prompt
+     are gone; with nothing ready, GO LIVE refuses once with a generic
+     reason that never demands a specific platform.
+
+4) RELEASE PLUMBING (workflow generalized — no more hardcoded v2.0.0)
+   - .github/workflows/build-windows.yml derives TAG=v<version> from
+     desktop/package.json ("Resolve the release version" step), verifies
+     desktop/dist/App-Church-Setup-<TAG>.exe, and publishes exe + alias
+     App-Church-Setup.exe + latest.yml + *.exe.blockmap to that release
+     with --clobber — creating the release first (title "App Church
+     <TAG> — Grace & Mercy Haitian Baptist Church", notes from the new
+     RELEASE_NOTES.md) when it does not exist. The "--publish never"
+     build flag and all existing guards are unchanged, so the GitHub
+     Pages download button (which resolves the latest release through
+     the GitHub API) automatically serves v2.0.1.
+
+TESTS: Node suite 56/56 (49 baseline + 7 new in section 4i: emblem-scene
+clearing, verse-after-theme + re-clear, theme wiring, no-manual-inputs
+audit, OAuth callback exact success text + placeholder preflight for all
+5 platforms, GO LIVE plan — Twitch-only / all-ready / zero-ready generic
+refusal — and the 2.0.1 version tracking). Prior version-pinned and
+workflow assertions were updated to the bump / generalized tag. jsdom
+smokes: main 14/14, output 7/7, songs 14/14, features 35/35 (28 baseline
++ 7 new DOM checks: no manual inputs anywhere, Connect<->Disconnect
+toggle both ways, and the full verse -> theme-clear -> verse -> clear
+cycle through the real UI).
+
+================================================================================
+================================================================================
+APP CHURCH v2.0.0 - PAGES DOWNLOAD BUTTON 404 FIX ROUND
+(owner's exact orders, 2026-12-24 16:30 EST)
+Grace & Mercy Haitian Baptist Church of Tampa
+================================================================================
+
+Version stays pinned at 2.0.0. Only docs/index.html changed this round
+(plus tests + this file). NSIS config, updater, and all app code untouched.
+
+PROBLEM: the Pages landing page's "Download for Windows" button hardcoded
+the alias asset URL
+(https://github.com/dodavagame-bot/app-church/releases/latest/download/App-Church-Setup.exe)
+and users could hit a 404 when GitHub's "latest" resolution or the asset
+name did not match the hardcode.
+
+FIX — the button now resolves the REAL installer from the GitHub API:
+   - On page load the page fetches
+     https://api.github.com/repos/dodavagame-bot/app-church/releases/latest
+     (no auth, Accept: application/vnd.github+json).
+   - Asset selection, in preference order:
+       (a) first asset matching /^App-Church-Setup-v.*\.exe$/
+           (the versioned installer, e.g. App-Church-Setup-v2.0.0.exe),
+       (b) else the asset named exactly App-Church-Setup.exe (the alias),
+       (c) else the first asset whose name ends with .exe.
+     .blockmap and .zip assets can never match these checks.
+   - On success the button href is set to that asset's exact
+     browser_download_url, and the version pill shows the fetched
+     tag_name plus the asset size (e.g. "Latest version: v2.0.0 • 87.6 MB").
+   - NO-404 GUARANTEE: the button's initial href in the HTML is the
+     latest-release PAGE
+     (https://github.com/dodavagame-bot/app-church/releases/latest),
+     never a guessed asset URL — so with JS disabled or the API still
+     loading, clicking can never 404.
+   - FALLBACK CHAIN: if the fetch fails, is rate-limited (403/429), or the
+     release has no .exe asset, the button href falls back to the stable
+     alias URL and a note under the button appears linking to the
+     latest-release page ("See all releases on GitHub"). The static
+     fallback text "Latest version: v2.0.0" stays when JS/API is
+     unavailable.
+
+TESTS: suite section 4h updated (button initial-href assertion) + 1 new
+test asserting the API fetch, asset-selection regex/order,
+browser_download_url wiring, tag_name/size display, and the fallback
+chain. Full suite + all jsdom smokes re-run on the build tree.
+
+================================================================================
 APP CHURCH v2.0.0 - SEO + GITHUB PAGES + STABLE DOWNLOAD ALIAS ROUND
 (owner's exact orders, 2026-12-24 15:41 EST)
 Grace & Mercy Haitian Baptist Church of Tampa

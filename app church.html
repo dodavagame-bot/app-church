@@ -335,7 +335,6 @@
   .meter-peak { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; left: 0%; }
 
   details.adv-box summary { cursor: pointer; font-size: 11px; color: var(--text-2); font-weight: 600; list-style: none; padding: 4px 0; }
-  details.adv-box summary:hover { color: var(--gold); }
   .honesty-note {
     font-size: 10.5px; line-height: 1.42; color: #e9d5b0;
     background: rgba(201,162,94,.09); border: 1px solid rgba(201,162,94,.28);
@@ -643,19 +642,7 @@
           <div class="tiny muted" id="rec-stats-text">Not recording</div>
         </div>
 
-        <!-- Strictly hidden manual RTMP backup -->
-        <details class="adv-box card">
-          <summary>▸ Advanced (Manual RTMP / Backup)</summary>
-          <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">
-            <div class="honesty-note">Manual backup only. In Electron Desktop mode, native OAuth tokens are stored encrypted via Windows DPAPI (<code>safeStorage</code>).</div>
-            <input id="rtmp-url" class="input" value="rtmp://a.rtmp.youtube.com/live2" placeholder="rtmp://...">
-            <input id="rtmp-key" class="input" type="password" placeholder="Optional backup stream key">
-            <div class="row">
-              <button class="btn xs grow" id="btn-copy-ffmpeg">Copy FFmpeg Cmd</button>
-              <button class="btn xs grow" id="btn-sim-drop">Test Reconnect</button>
-            </div>
-          </div>
-        </details>
+        <div class="honesty-note">Platforms connect with browser-based OAuth sign-in only — no stream keys or manual setup. In the Electron desktop app, OAuth tokens are stored encrypted via Windows DPAPI (<code>safeStorage</code>).</div>
       </div>
 
       <!-- LIVE DEVICE & CABLE DIAGNOSTICS (✓ / ✗) -->
@@ -716,7 +703,7 @@
   <footer class="statusbar">
     <div><span class="kbd">Space</span> Live · <span class="kbd">←/→</span> Slides · <span class="kbd">L</span> Idle · <span class="kbd">C</span> Clear · <span class="kbd">B</span> Blackout · <span class="kbd">Ctrl+K</span> Search</div>
     <div class="row">
-      <span id="status-version">App Church v2.0.0</span>
+      <span id="status-version">App Church v2.0.1</span>
       <button class="btn xs brand" id="btn-check-updates">Check for Updates</button>
       <span id="update-status" class="upd-status"></span>
     </div>
@@ -792,21 +779,10 @@
     <div class="modal-head"><h2 id="oauth-modal-title">Connect Platform</h2><button class="btn sm" data-close="modal-oauth">✕</button></div>
     <div class="modal-body">
       <div id="oauth-modal-note" class="honesty-note"></div>
-      <div class="card">
-        <div class="card-title">Step 1 — Sign In With Your Real System Browser</div>
-        <div class="tiny muted">Opens your default browser (Edge / Chrome) securely — App Church never sees or stores your email or password.</div>
-        <button class="btn brand sm" id="btn-oauth-open-browser">Open Official Sign-In in Browser</button>
-      </div>
-      <div class="card">
-        <div class="card-title">Step 2 — Confirm Channel / Account Handle</div>
-        <input id="oauth-handle-input" class="input" placeholder="e.g. @graceandmercy011">
-        <div class="tiny muted">In the Electron Windows desktop build with Client ID set in <code>config/oauth-config.json</code>, this connects automatically via loopback OAuth 2.0 + Windows DPAPI encrypted tokens.</div>
-      </div>
+      <div class="tiny muted">Platform sign-in always happens in your default web browser, on the platform's own official OAuth page — App Church never sees or stores your email or password, and there are no stream keys or manual setup fields. Use the <strong>Connect</strong> button on the platform card: your browser opens the sign-in page, and when it shows “Connected! You can now go back to App Church.” the card switches to <strong>Disconnect</strong> automatically.</div>
     </div>
     <div class="modal-foot">
-      <button class="btn danger sm hidden" id="btn-oauth-disconnect">Disconnect</button>
-      <button class="btn" data-close="modal-oauth">Cancel</button>
-      <button class="btn ok-btn" id="btn-oauth-confirm">Mark Connected (Session)</button>
+      <button class="btn" data-close="modal-oauth">Close</button>
     </div>
   </div>
 </div>
@@ -850,7 +826,7 @@
         <div id="selftest-report" class="log-box" style="max-height:170px;">Click Run Checks to verify parsers, SQLite 3, sync hash, themes, and failover buffer.</div>
       </div>
       <div class="card">
-        <div class="card-title">Software Updates <span class="tiny muted" id="settings-version">Installed version: v2.0.0</span></div>
+        <div class="card-title">Software Updates <span class="tiny muted" id="settings-version">Installed version: v2.0.1</span></div>
         <div class="row">
           <button class="btn sm brand" id="btn-check-updates-settings">Check for Updates</button>
           <span id="settings-update-status" class="tiny"></span>
@@ -859,7 +835,7 @@
       </div>
       <div class="row-between">
         <button class="btn danger sm" id="btn-reset-factory">Reset Local Library to Defaults</button>
-        <span class="tiny muted">App Church v2.0.0 · Grace &amp; Mercy Haitian Baptist Church of Tampa</span>
+        <span class="tiny muted">App Church v2.0.1 · Grace &amp; Mercy Haitian Baptist Church of Tampa</span>
       </div>
     </div>
     <div class="modal-foot"><button class="btn" data-close="modal-settings">Close</button></div>
@@ -880,7 +856,7 @@
     CHURCH_TAGLINE: 'Bring the Gospel to Your Door.',
     YOUTUBE_HANDLE: '@graceandmercy011',
     CHURCH_LOGO_URI: 'data:image/png;base64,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',
-    VERSION: '2.0.0',
+    VERSION: '2.0.1',
     CHANNEL_NAME: 'grace-mercy-live-v1',
     STORAGE_KEY_STATE: 'gm_live_state_v1',
     STORAGE_KEY_ACK: 'gm_display_ack_v1',
@@ -2000,12 +1976,67 @@
     return { state: 'ready', detail: platform.name + ' connected via OAuth — ready to stream.' };
   }
 
+  // ===== GRACE & MERCY EMBLEM SCENE (owner order 2026-12-24) =====
+  // Applying the Grace & Mercy theme ALWAYS clears whatever is on the
+  // presentation screen — Bible verse, psalm, song or any text slide —
+  // and shows ONLY the emblem scene: the church name in blue with the
+  // blue water-textured dove emblem centered on the theme's pure black
+  // background. The patch is applied to liveState (and mirrored to the
+  // output/front views through the normal sync), so a verse picked
+  // afterwards replaces it, and re-applying the theme clears again.
+  // backdropId 'grace-mercy' is the explicit emblem-scene marker: it is
+  // not a media-store id, and renderers treat it as "no image backdrop".
+  function graceMercyScenePatch() {
+    return {
+      themeId: 'grace-mercy',
+      mode: 'idle',
+      scene: 'idle',
+      label: 'Grace & Mercy',
+      text: '',
+      chords: '',
+      sub: '',
+      nextLabel: '',
+      nextText: '',
+      stageCue: '',
+      clearText: false,
+      blackout: false,
+      isBible: false,
+      backdropId: 'grace-mercy'
+    };
+  }
+
+  // ===== MULTI-PLATFORM GO LIVE PLAN (owner order 2026-12-24) =====
+  // GO LIVE broadcasts to EVERY platform that is ready, simultaneously:
+  // 1 ready platform streams alone; 4 ready platforms all stream
+  // together. Manual-only platforms (Instagram / TikTok, whose Live
+  // starts from their own Live Producer) are reported as notes — never
+  // as errors and never blocking the others. When nothing is ready the
+  // refusal is generic: it lists what is actually missing and never
+  // demands one specific platform.
+  function goLivePlan(platforms, accounts) {
+    const targets = [], notes = [], blocked = [];
+    for (const p of (platforms || [])) {
+      const acct = accounts ? accounts[p.id] : null;
+      const rd = platformReadiness(p, acct);
+      if (rd.state === 'ready') targets.push(p);
+      else if (rd.state === 'manual-only') notes.push(rd.detail);
+      else if (acct && acct.connected) blocked.push(rd.detail);
+    }
+    let refusal = '';
+    if (!targets.length) {
+      refusal = 'Not ready to stream yet: no connected platform is ready. ' +
+        (blocked.length ? blocked.join(' ') + ' ' : '') +
+        'Connect at least one platform with the church Client ID (config/oauth-config.json), then tap GO LIVE again.';
+    }
+    return { targets, targetIds: targets.map(p => p.id), notes, blocked, refusal };
+  }
+
   root.GM_CORE = {
     GM_CONSTANTS, GM_THEMES, GM_PLATFORMS, GM_PUBLIC_DOMAIN_DATA, BOOK_CANON, BIBLE_BOOKS_66,
     GM_SQLITE, GM_IMPORTERS, GM_SEARCH,
     normalizeText, canonicalBook, stripChords, makeId,
     computeSyncHash, createLiveState, patchLiveState,
-    bibleStepChapter, platformReadiness,
+    bibleStepChapter, platformReadiness, graceMercyScenePatch, goLivePlan,
     StreamFailoverEngine, runCoreSelfTest
   };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -2602,9 +2633,10 @@
         ctx.stroke();
       }
 
-      // Main Church Title
+      // Main Church Title — on the Grace & Mercy emblem scene the church
+      // name is drawn in the theme's blue accent (blue name + blue dove).
       ctx.globalAlpha = 1;
-      ctx.fillStyle = theme.text;
+      ctx.fillStyle = theme.id === 'grace-mercy' ? theme.accent : theme.text;
       ctx.shadowColor = 'rgba(0,0,0,0.58)';
       ctx.shadowBlur = 22;
       let titleFontSize = Math.round(H * (hasLogo ? 0.068 : 0.082));
@@ -3063,7 +3095,10 @@
     let liveState = C.createLiveState();
     const mediaCache = new Map();
     async function ensureBackdrop(id) {
-      if (!id) { renderer.setBackdrop(null); return; }
+      // 'grace-mercy' is the emblem-scene marker, not a media-store id:
+      // the output shows ONLY the dove emblem scene, so any image
+      // backdrop is cleared.
+      if (!id || id === 'grace-mercy') { renderer.setBackdrop(null); return; }
       if (mediaCache.has(id)) { renderer.setBackdrop(mediaCache.get(id)); return; }
       const all = await window.GM_DB.getAllMedia();
       const found = all.find(a => a.id === id);
@@ -3361,13 +3396,34 @@
   function updatePresetChips() {
     document.querySelectorAll('#preset-bar .preset-chip').forEach(ch => ch.classList.toggle('active', ch.dataset.preset === liveState.themeId));
   }
+  // ===== THEME APPLY — GRACE & MERCY CLEARS THE SCREEN (owner order 2026-12-24) =====
+  // Selecting the Grace & Mercy theme immediately erases any Bible verse,
+  // psalm, song or text slide from the presentation (liveState cleared,
+  // Bible mode exited, deck emptied) and shows ONLY the emblem scene:
+  // the centered church name in blue + the blue water dove emblem on pure
+  // black — on the Live Preview AND the mirrored output/front views.
+  // Picking a verse afterwards switches the screen to the verse, and
+  // selecting the theme again clears the verse again. Every other theme
+  // keeps its previous behavior (theme/backdrop swap only).
+  function applyThemeSelection(id) {
+    if (id === 'grace-mercy') {
+      bibleMode = false;
+      currentDeck = { title: 'Selected Item', sourceType: 'announcement', sourceId: null, slides: [] };
+      previewSlideIdx = -1; liveSlideIdx = -1;
+      previewState = C.patchLiveState(previewState, C.graceMercyScenePatch());
+      pushLive(C.graceMercyScenePatch());
+    } else {
+      previewState = C.patchLiveState(previewState, { themeId: id });
+      pushLive({ themeId: id });
+    }
+    savePrefs(); renderThemes();
+    syncThemeBackdrop();
+    renderDeck();
+  }
   document.querySelectorAll('#preset-bar .preset-chip').forEach(ch => {
     ch.onclick = () => {
       const id = ch.dataset.preset;
-      previewState = C.patchLiveState(previewState, { themeId: id });
-      pushLive({ themeId: id });
-      savePrefs(); renderThemes();
-      syncThemeBackdrop();
+      applyThemeSelection(id);
       toast('Switched dashboard preset: ' + getThemeById(id).name, 'ok');
     };
   });
@@ -3404,14 +3460,30 @@
               <div class="plat-sub ${ok ? 'ok' : ''}">${sub}</div>
             </div>
           </div>
-          <button class="btn xs ${ok ? 'ghost' : 'brand'}" data-plat="${p.id}">${ok ? 'Manage' : 'Connect'}</button>
+          <button class="btn xs ${ok ? 'danger' : 'brand'}" data-plat="${p.id}">${ok ? 'Disconnect' : 'Connect'}</button>
         </div>
       `;
     }).join('');
     host.querySelectorAll('[data-plat]').forEach(btn => {
-      btn.onclick = () => startPlatformConnect(btn.dataset.plat);
+      btn.onclick = () => {
+        const st = connectedAccounts[btn.dataset.plat];
+        if (st && st.connected) disconnectPlatform(btn.dataset.plat);
+        else startPlatformConnect(btn.dataset.plat);
+      };
     });
     renderStreamReadiness();
+  }
+
+  // Disconnect: clears/revokes the platform's saved OAuth session in the
+  // native token store and switches the card straight back to Connect.
+  async function disconnectPlatform(pid) {
+    const p = C.GM_PLATFORMS.find(x => x.id === pid);
+    delete connectedAccounts[pid];
+    if (isNative && native.oauthDisconnect) {
+      try { await native.oauthDisconnect(pid); } catch (e) {}
+    }
+    saveAll(); renderPlatforms();
+    toast(`Disconnected ${p ? p.name : pid}.`, 'warn');
   }
 
   // Honest per-platform streaming status shown in the Multistream card.
@@ -3463,41 +3535,18 @@
     openOAuthModal(p, p.note);
   }
 
+  // The platform modal is informational only: it carries the setup-needed
+  // instructions (church Client ID missing) or a platform note. There is
+  // no manual connect/confirm path — connecting happens exclusively
+  // through the browser OAuth flow behind the card's Connect button, and
+  // disconnecting through the card's Disconnect button.
   function openOAuthModal(p, note, opts) {
     activeOAuthPlat = p;
-    const st = connectedAccounts[p.id];
     const setupNeeded = !!(opts && opts.setupNeeded);
     document.getElementById('oauth-modal-title').textContent = setupNeeded ? `${p.name} — Setup Needed` : `Connect ${p.name}`;
     document.getElementById('oauth-modal-note').textContent = note;
-    document.getElementById('oauth-handle-input').value = (st && st.handle) || p.handle;
-    document.getElementById('btn-oauth-disconnect').classList.toggle('hidden', !(st && st.connected));
-    // In setup-needed state there is nothing to sign in to yet: hide the
-    // sign-in and manual-confirm actions so a platform can never be
-    // "connected" by mistake before the church Client ID exists.
-    document.getElementById('btn-oauth-confirm').classList.toggle('hidden', setupNeeded);
-    document.getElementById('btn-oauth-open-browser').classList.toggle('hidden', setupNeeded);
     openModal('modal-oauth');
   }
-  document.getElementById('btn-oauth-open-browser').onclick = () => {
-    if (!activeOAuthPlat) return;
-    if (isNative && native.openExternal) native.openExternal(activeOAuthPlat.loginUrl);
-    else window.open(activeOAuthPlat.loginUrl, '_blank', 'noopener');
-    toast(`Opened ${activeOAuthPlat.name} sign-in in system browser.`, 'ok');
-  };
-  document.getElementById('btn-oauth-confirm').onclick = () => {
-    if (!activeOAuthPlat) return;
-    const handle = document.getElementById('oauth-handle-input').value.trim() || activeOAuthPlat.handle;
-    connectedAccounts[activeOAuthPlat.id] = { connected: true, handle, mode: isNative ? 'browser-confirmed' : 'session', ts: Date.now() };
-    saveAll(); renderPlatforms(); closeModal('modal-oauth');
-    toast(`✓ ${activeOAuthPlat.name} marked Connected (${handle}).`, 'ok');
-  };
-  document.getElementById('btn-oauth-disconnect').onclick = async () => {
-    if (!activeOAuthPlat) return;
-    delete connectedAccounts[activeOAuthPlat.id];
-    if (isNative && native.oauthDisconnect) await native.oauthDisconnect(activeOAuthPlat.id);
-    saveAll(); renderPlatforms(); closeModal('modal-oauth');
-    toast(`Disconnected ${activeOAuthPlat.name}.`, 'warn');
-  };
 
   // ===== DEVICE & CABLE LIVE CHECKLIST (GREEN ✓ / RED ✗) =====
   function renderDeviceChecklist() {
@@ -3795,9 +3844,7 @@
       </div>`;
     }).join('');
     document.querySelectorAll('[data-tid]').forEach(el => el.onclick = () => {
-      previewState = C.patchLiveState(previewState, { themeId: el.dataset.tid });
-      pushLive({ themeId: el.dataset.tid }); savePrefs(); renderThemes();
-      syncThemeBackdrop();
+      applyThemeSelection(el.dataset.tid);
     });
     document.querySelectorAll('[data-remove-theme]').forEach(btn => btn.onclick = (e) => {
       e.stopPropagation();
@@ -3885,17 +3932,20 @@
     const key = th ? th.id : '';
     if (key === lastBgSyncKey) return;
     lastBgSyncKey = key;
-    const bgId = th && th.bgImageId ? th.bgImageId : null;
+    // The Grace & Mercy emblem scene carries the explicit marker
+    // backdropId 'grace-mercy' (not a media-store id): no image backdrop
+    // may cover the centered dove emblem, so renderers are cleared.
+    const bgId = th && th.id === 'grace-mercy' ? 'grace-mercy' : (th && th.bgImageId ? th.bgImageId : null);
     if (liveState.backdropId !== bgId) pushLive({ backdropId: bgId });
     for (const r of [previewRenderer, programRenderer]) {
       try {
-        if (bgId) {
+        if (bgId && bgId !== 'grace-mercy') {
           const all = await window.GM_DB.getAllMedia();
           const f = all.find(a => a.id === bgId);
           if (f && f.blob) { r.setBackdrop({ id: f.id, mime: f.mime, url: URL.createObjectURL(f.blob) }); continue; }
         }
         if (th && th.bgDataUrl) r.setBackdrop({ id: 'tbg-' + th.id, mime: th.bgMime || 'image/png', url: th.bgDataUrl });
-        else if (!bgId) r.setBackdrop(null);
+        else if (!bgId || bgId === 'grace-mercy') r.setBackdrop(null);
       } catch (e) {}
     }
   }
@@ -4005,45 +4055,29 @@
       if (isNative && native.stopMultistream) native.stopMultistream();
       updateStreamUI(); toast('Multistream stopped.', 'ok'); return;
     }
-    const connected = C.GM_PLATFORMS.filter(p => connectedAccounts[p.id] && connectedAccounts[p.id].connected);
-    if (!connected.length) { toast('Connect at least one platform (YouTube, Facebook, Twitch...) first!', 'warn'); return; }
-    // Stream ONLY to platforms that are actually ready (connected with a
-    // real OAuth token on a push-capable platform). Anything else is
-    // reported per platform — never silently faked as live.
-    const targets = [], skipped = [];
-    for (const p of connected) {
-      const rd = C.platformReadiness(p, connectedAccounts[p.id]);
-      if (rd.state === 'ready') targets.push(p);
-      else skipped.push(rd.detail);
-    }
+    // GO LIVE broadcasts to EVERY platform that is ready, simultaneously
+    // (GM_CORE.goLivePlan): 1 ready platform streams alone, 4 ready
+    // platforms all stream together. Manual-only platforms are noted,
+    // never errors, and never block the others; when nothing is ready
+    // the refusal is generic — it never demands one specific platform.
+    const plan = C.goLivePlan(C.GM_PLATFORMS, connectedAccounts);
     renderStreamReadiness();
-    if (!targets.length) {
-      toast('Not ready to stream yet. ' + skipped.join(' '), 'warn');
+    if (!plan.targets.length) {
+      toast(plan.refusal, 'warn');
       return;
     }
-    if (skipped.length) toast('Streaming to ready platforms only. Skipped: ' + skipped.join(' '), 'warn');
+    if (plan.blocked.length) toast('Streaming to ready platforms only. Skipped: ' + plan.blocked.join(' '), 'warn');
+    if (plan.notes.length) toast('Note: ' + plan.notes.join(' '), 'warn');
     failover.start();
     if (isNative && native.startMultistream) {
       const rtmpUrls = {};
-      targets.forEach(p => { if (p.defaultRtmp) rtmpUrls[p.id] = p.defaultRtmp; });
-      native.startMultistream({ targets: targets.map(t => t.id), rtmpUrls, backupRtmp: document.getElementById('rtmp-url').value });
+      plan.targets.forEach(p => { if (p.defaultRtmp) rtmpUrls[p.id] = p.defaultRtmp; });
+      native.startMultistream({ targets: plan.targetIds, rtmpUrls });
     }
-    else toast(`Browser Mode: Connect via Electron app church.exe for real live push to ${targets.map(t=>t.name).join(', ')}. Running console monitor.`, 'warn');
+    else toast(`Browser Mode: Connect via Electron app church.exe for real live push to ${plan.targets.map(t=>t.name).join(', ')}. Running console monitor.`, 'warn');
     clearInterval(streamTimer);
     streamTimer = setInterval(() => { failover.enqueuePacket(48000, Math.random()<0.15); updateStreamUI(); }, 1000);
     setTimeout(() => { if (failover.state === 'CONNECTING') { failover.onConnected(); updateStreamUI(); } }, 800);
-  };
-  document.getElementById('btn-sim-drop').onclick = () => {
-    if (failover.state === 'IDLE') { failover.start(); failover.onConnected(); clearInterval(streamTimer); streamTimer = setInterval(() => { failover.enqueuePacket(32000, true); updateStreamUI(); }, 800); }
-    const w = failover.onDisconnect('Simulated drop'); updateStreamUI();
-    toast(`Simulated disconnect — buffering & retrying in ${(w/1000).toFixed(1)}s`, 'warn');
-    clearTimeout(simDropTimer);
-    simDropTimer = setTimeout(() => { failover.onConnected(); updateStreamUI(); toast('✓ Reconnected & buffer flushed!', 'ok'); }, Math.min(w, 2200));
-  };
-  document.getElementById('btn-copy-ffmpeg').onclick = () => {
-    const url = document.getElementById('rtmp-url').value.trim(), key = document.getElementById('rtmp-key').value.trim() || 'STREAM_KEY';
-    const cmd = `ffmpeg -f gdigrab -framerate 30 -i title="App Church — Clean Program Feed" -c:v libx264 -preset veryfast -b:v 3500k -pix_fmt yuv420p -f flv "${url}/${key}"`;
-    navigator.clipboard.writeText(cmd).then(() => toast('FFmpeg backup command copied.', 'ok'), () => prompt('FFmpeg Command:', cmd));
   };
 
   // ===== DEVICES =====
