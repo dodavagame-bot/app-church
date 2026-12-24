@@ -425,6 +425,151 @@ test('GitHub Actions: build-windows.yml builds the real installer and attaches i
   assert(!/tags:/m.test(onBlock), 'release.yml automatic tag trigger must stay disabled');
 });
 
+console.log('\n4f) Feature Round — Bible Chapter Transport, Platform Connect/GO LIVE, Grace & Mercy Theme + Background Import (owner orders 2026-12-24)');
+test('Bible stepping: sequential chapters within a book (Psalm 23 -> 24 -> 25 -> 26)', () => {
+  let pos = { book: 'Psalms', chapter: 23 };
+  for (const want of [24, 25, 26]) {
+    pos = C.bibleStepChapter(pos.book, pos.chapter, 1);
+    assert(pos && pos.book === 'Psalms' && pos.chapter === want, `Expected Psalms ${want}, got ${JSON.stringify(pos)}`);
+  }
+  pos = C.bibleStepChapter('Psalms', 24, -1);
+  assert(pos && pos.book === 'Psalms' && pos.chapter === 23, 'Prev from Psalm 24 must land on Psalm 23');
+});
+
+test('Bible stepping: crosses book boundaries in both directions (incl. OT -> NT)', () => {
+  let n = C.bibleStepChapter('Genesis', 50, 1);
+  assert(n && n.book === 'Exodus' && n.chapter === 1, 'Genesis 50 +1 must be Exodus 1');
+  n = C.bibleStepChapter('Exodus', 1, -1);
+  assert(n && n.book === 'Genesis' && n.chapter === 50, 'Exodus 1 -1 must be Genesis 50');
+  n = C.bibleStepChapter('Malachi', 4, 1);
+  assert(n && n.book === 'Matthew' && n.chapter === 1 && n.testament === 'NT', 'Malachi 4 +1 must cross into Matthew 1 (NT)');
+  n = C.bibleStepChapter('Matthew', 1, -1);
+  assert(n && n.book === 'Malachi' && n.chapter === 4 && n.testament === 'OT', 'Matthew 1 -1 must cross back to Malachi 4 (OT)');
+});
+
+test('Bible stepping: end stops and single-chapter books', () => {
+  assert.strictEqual(C.bibleStepChapter('Genesis', 1, -1), null, 'Prev at Genesis 1 must stop (null)');
+  assert.strictEqual(C.bibleStepChapter('Revelation', 22, 1), null, 'Next at Revelation 22 must stop (null)');
+  let n = C.bibleStepChapter('Obadiah', 1, 1);
+  assert(n && n.book === 'Jonah' && n.chapter === 1, 'Obadiah (1 chapter) +1 must be Jonah 1');
+  n = C.bibleStepChapter('Jude', 1, -1);
+  assert(n && n.book === '3 John' && n.chapter === 1, 'Jude (1 chapter) -1 must be 3 John 1');
+  n = C.bibleStepChapter('Philemon', 1, 1);
+  assert(n && n.book === 'Hebrews' && n.chapter === 1, 'Philemon (1 chapter) +1 must be Hebrews 1');
+  // Full walk: Genesis 1 -> Revelation 22 in exactly (total chapters - 1) steps
+  const total = C.BIBLE_BOOKS_66.reduce((a, b) => a + b.chapters, 0);
+  let pos = { book: 'Genesis', chapter: 1 }, steps = 0;
+  while (true) {
+    const nx = C.bibleStepChapter(pos.book, pos.chapter, 1);
+    if (!nx) break;
+    pos = nx; steps++;
+    assert(steps <= total, 'Walk overran the canon');
+  }
+  assert.strictEqual(steps, total - 1, `Full-canon walk must take ${total - 1} steps, took ${steps}`);
+  assert(pos.book === 'Revelation' && pos.chapter === 22, 'Walk must end at Revelation 22');
+});
+
+test('Bible transport wiring: stepSlide branches to chapter stepping only in Bible mode', () => {
+  assert(html.includes('function stepBibleChapter(delta)'), 'Missing stepBibleChapter()');
+  assert(html.includes('function bibleModeActive()'), 'Missing bibleModeActive()');
+  assert(/function stepSlide\(delta\) \{\s*\/\/ Bible mode/.test(html), 'stepSlide must check Bible mode first');
+  assert(html.includes("document.getElementById('btn-prev-slide').onclick = () => stepSlide(-1);"), 'Prev button must stay wired to stepSlide');
+  assert(html.includes("document.getElementById('btn-next-slide').onclick = () => stepSlide(1);"), 'Next button must stay wired to stepSlide');
+  assert(html.includes('showBibleVerse(bibleBook, bibleChapter, firstVerse, wasLive)'), 'Chapter step must display the new chapter (live when it was on air)');
+});
+
+test('Grace & Mercy theme: registered, pure black, blue dove emblem, clean branding, no orange', () => {
+  const th = C.GM_THEMES.find(t => t.id === 'grace-mercy');
+  assert(th, 'Grace & Mercy theme missing from GM_THEMES');
+  assert.strictEqual(th.name, 'Grace & Mercy');
+  assert.strictEqual(th.bgTop, '#000000', 'Theme background must be pure black (top)');
+  assert.strictEqual(th.bgMid, '#000000', 'Theme background must be pure black (mid)');
+  assert.strictEqual(th.bgBottom, '#000000', 'Theme background must be pure black (bottom)');
+  assert.strictEqual(th.brandTitle, 'Grace & Mercy', 'Branding title must be "Grace & Mercy"');
+  assert.strictEqual(th.brandSub, 'Haitian Baptist Church', 'Branding sub must be "Haitian Baptist Church"');
+  assert.strictEqual(th.emblem, 'assets/grace-mercy-dove.svg', 'Theme must reference the dove emblem asset');
+  const svgPath = path.join(ROOT, 'assets', 'grace-mercy-dove.svg');
+  assert(fs.existsSync(svgPath), 'Emblem asset missing: assets/grace-mercy-dove.svg');
+  const svg = fs.readFileSync(svgPath, 'utf8');
+  assert(svg.includes('<svg') && svg.includes('</svg>'), 'Emblem must be a real SVG file');
+  // Every hex color in the emblem must be blue-family or achromatic (blue >= red)
+  const hexes = [...new Set([...svg.matchAll(/#[0-9a-fA-F]{6}\b/g)].map(m => m[0]))];
+  assert(hexes.length >= 4, 'Emblem should use several water-blue colors');
+  for (const hx of hexes) {
+    const r = parseInt(hx.slice(1, 3), 16), g = parseInt(hx.slice(3, 5), 16), b = parseInt(hx.slice(5, 7), 16);
+    assert(b >= r, `Emblem color ${hx} is not blue-family (orange/red hues are banned)`);
+  }
+  assert(!/orange/i.test(svg), 'Emblem must not reference orange');
+  // No orange anywhere in the theme definition itself
+  const def = JSON.stringify(th);
+  assert(!/orange|#f97316|#fb923c|#ff8c00/i.test(def), 'Theme definition contains orange');
+  // Renderer draws the emblem + theme branding on the idle/branding scene
+  assert(html.includes('_emblemFor'), 'Renderer must support theme emblems');
+  assert(html.includes('theme.brandTitle') && html.includes('theme.brandSub'), 'Idle branding must use the theme brand title/sub');
+});
+
+test('Custom background themes: import UI, media-store persistence, selectable + removable', () => {
+  assert(html.includes('id="btn-add-bg-theme"'), 'Missing "Add Background Image" button in Themes panel');
+  assert(html.includes('id="bg-theme-file-input"'), 'Missing background file input');
+  assert(html.includes('accept="image/*"'), 'Background input must accept images only');
+  assert(html.includes('async function addCustomBgTheme(file)'), 'Missing addCustomBgTheme()');
+  assert(html.includes('async function removeCustomBgTheme(id)'), 'Missing removeCustomBgTheme()');
+  assert(html.includes('GM_DB.putMedia'), 'Background image must be stored via the GM_DB media store');
+  assert(html.includes('GM_DB.deleteMedia'), 'Removing a background theme must delete its stored image');
+  assert(html.includes('customBg: true'), 'Imported backgrounds must be flagged as customBg themes');
+  assert(html.includes('data-remove-theme'), 'Custom background cards must render a remove control');
+  assert(html.includes('function syncThemeBackdrop()'), 'Theme backdrop must sync to preview/program renderers');
+  assert(html.includes('backdropId: bgId'), 'Custom background must ride liveState.backdropId to the mirrored outputs');
+});
+
+test('Platform readiness: honest states for GO LIVE (ready only with a real OAuth token)', () => {
+  const yt = C.GM_PLATFORMS.find(p => p.id === 'youtube');
+  const fb = C.GM_PLATFORMS.find(p => p.id === 'facebook');
+  const ig = C.GM_PLATFORMS.find(p => p.id === 'instagram');
+  assert.strictEqual(C.platformReadiness(yt, null).state, 'not-connected');
+  assert.strictEqual(C.platformReadiness(yt, { connected: true, handle: '@x', mode: 'session' }).state, 'needs-setup',
+    'A manually-marked connection without an OAuth token must NOT count as stream-ready');
+  assert.strictEqual(C.platformReadiness(yt, { connected: true, handle: '@x', mode: 'oauth-dpapi' }).state, 'ready');
+  assert.strictEqual(C.platformReadiness(fb, { connected: true, handle: 'Page', mode: 'oauth-dpapi' }).state, 'ready');
+  assert.strictEqual(C.platformReadiness(ig, { connected: true, handle: 'IG', mode: 'oauth-dpapi' }).state, 'manual-only',
+    'Instagram Live runs through Live Producer and must never be reported as direct-push ready');
+  assert(html.includes('function renderStreamReadiness()'), 'Multistream card must render per-platform readiness');
+  assert(html.includes("if (!targets.length)"), 'GO LIVE must refuse to fake a live state when nothing is ready');
+});
+
+test('OAuth manager: placeholder Client ID -> setup_needed, no browser page opened, no fake connection', () => {
+  // The shipped repo intentionally has NO real config/oauth-config.json
+  assert(!fs.existsSync(path.join(ROOT, 'config', 'oauth-config.json')), 'A real oauth-config.json must not be shipped');
+  const oauth = require(path.join(ROOT, 'desktop', 'oauth-manager.js'));
+  assert.strictEqual(oauth.isPlaceholderClientId(''), true);
+  assert.strictEqual(oauth.isPlaceholderClientId('YOUR_CLIENT_ID_HERE'), true);
+  assert.strictEqual(oauth.isPlaceholderClientId('1234567890-abc123.apps.googleusercontent.com'), false);
+  const st = oauth.getStatus();
+  for (const pid of ['youtube', 'facebook', 'twitch', 'instagram', 'tiktok']) {
+    assert.strictEqual(st[pid].connected, false, pid + ' must not be connected without tokens');
+    assert.strictEqual(st[pid].setupNeeded, true, pid + ' must report setupNeeded without a Client ID');
+  }
+  const pre = oauth.connectPreflight('facebook');
+  assert.strictEqual(pre.blocked, true, 'Connect must be blocked before any browser page opens');
+  assert.strictEqual(pre.result.connected, false, 'Connect must not fake a connection without a Client ID');
+  assert.strictEqual(pre.result.reason, 'setup_needed', 'Expected reason setup_needed, got: ' + pre.result.reason);
+  assert(/Client ID/.test(pre.result.message), 'Setup message must name the missing Client ID');
+  const flowPromise = oauth.startOAuthFlow('facebook');
+  assert(flowPromise && typeof flowPromise.then === 'function', 'startOAuthFlow must return a promise');
+  const src = fs.readFileSync(path.join(ROOT, 'desktop', 'oauth-manager.js'), 'utf8');
+  const flowBody = src.slice(src.indexOf('function startOAuthFlow'));
+  assert(!flowBody.includes('loginFallback'), 'startOAuthFlow must not open the provider login fallback page');
+  assert(src.includes('setup_needed'), 'OAuth manager must surface the setup_needed state');
+});
+
+test('Connect UI: setup-needed state blocks manual fake-connect; connected state renders the provider handle', () => {
+  assert(html.includes("res.reason === 'setup_needed'"), 'Renderer must handle the setup_needed result');
+  assert(html.includes("platformSetup[pid] = true"), 'Renderer must remember the setup-needed state per platform');
+  assert(html.includes('Setup needed — add the church Client ID'), 'Platforms list must show the setup-needed message');
+  assert(html.includes("classList.toggle('hidden', setupNeeded)"), 'Setup-needed modal must hide the sign-in / manual-confirm actions');
+  assert(html.includes("'✓ Connected · ' + esc(st.handle || p.handle)"), 'Connected platforms must render with their account/channel handle');
+});
+
 console.log('\n5) Licensing & Branding Checks');
 test('Contains Grace and Mercy Tampa branding, ICO icon, folders & 5 platforms', () => {
   assert(html.includes('Grace &amp; Mercy Haitian Baptist Church'), 'Missing full church branding');
