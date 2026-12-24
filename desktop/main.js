@@ -169,10 +169,140 @@ ipcMain.handle('gm:start-multistream', (_ev, cfg) => {
 });
 ipcMain.handle('gm:stop-multistream', () => { stopAllStreams(); return { ok: true }; });
 
+// --- In-app auto-updater (electron-updater -> GitHub Releases) --------------
+// Framework: electron-updater's autoUpdater with the GitHub provider pointing
+// at dodavagame-bot/app-church (see "publish" in desktop/package.json). The
+// NSIS build emits latest.yml next to the installer on the GitHub release;
+// the installed app reads it, compares versions (semver) against
+// app.getVersion(), downloads the new installer in the background, verifies
+// it against the SHA-512 checksum recorded in latest.yml, and installs it
+// via quitAndInstall (guided NSIS install, app relaunches afterwards).
+// The UI drives everything: autoDownload and autoInstallOnAppQuit stay OFF.
+let autoUpdater = null;
+try {
+  autoUpdater = require('electron-updater').autoUpdater;
+} catch (e) {
+  autoUpdater = null; // electron-updater not installed (dev checkout) — the UI gets the fallback message
+}
+
+const UPDATER_MESSAGES = {
+  offline: 'Update check failed — you appear to be offline. Connect this PC to the internet, then tap Retry.',
+  rateLimited: 'GitHub is rate-limiting update checks right now (too many requests). Please wait a few minutes, then tap Retry.',
+  noRelease: 'No published release was found on GitHub yet, so there is nothing to update to. Please try again later.',
+  notInstalled: 'Automatic updates are available in the installed app. This copy is running unpacked (portable/dev), so please install App Church with App-Church-Setup-v2.0.0.exe to enable one-click updates.'
+};
+
+// Map raw electron-updater/network errors to clear, distinct human messages.
+function updaterErrorInfo(err) {
+  const raw = String((err && err.message) || err || '').trim();
+  if (/app-update\.yml|dev-app-update\.yml/i.test(raw)) {
+    return { kind: 'not-installed', message: UPDATER_MESSAGES.notInstalled };
+  }
+  if (/\b(403|429)\b/.test(raw) || /rate limit/i.test(raw)) {
+    return { kind: 'rate-limited', message: UPDATER_MESSAGES.rateLimited };
+  }
+  if (/\b404\b/.test(raw) || /cannot find latest|no published versions|unable to find.*release/i.test(raw)) {
+    return { kind: 'no-release', message: UPDATER_MESSAGES.noRelease };
+  }
+  if (/ENOTFOUND|EAI_AGAIN|ETIMEDOUT|ECONNREFUSED|ECONNRESET|ENETUNREACH|EHOSTUNREACH|ERR_INTERNET|ERR_NAME|ERR_NETWORK|getaddrinfo|network error|socket hang up/i.test(raw)) {
+    return { kind: 'offline', message: UPDATER_MESSAGES.offline };
+  }
+  return { kind: 'error', message: 'Update check failed: ' + (raw || 'unknown error') + ' Tap Retry to try again.' };
+}
+
+let updateState = { state: 'idle', version: app.getVersion() };
+function sendUpdateStatus(patch) {
+  updateState = Object.assign({}, updateState, patch, { version: app.getVersion() });
+  if (mainWin && !mainWin.isDestroyed()) {
+    try { mainWin.webContents.send('gm:update-status', updateState); } catch (e) {}
+  }
+  return updateState;
+}
+
+function updaterUnsupported() {
+  return sendUpdateStatus({ state: 'unsupported', kind: 'not-installed', message: UPDATER_MESSAGES.notInstalled });
+}
+
+function setupAutoUpdater() {
+  if (!autoUpdater) return;
+  autoUpdater.autoDownload = false;
+  autoUpdater.autoInstallOnAppQuit = false;
+  autoUpdater.on('checking-for-update', () => {
+    sendUpdateStatus({ state: 'checking', message: 'Checking for updates…' });
+  });
+  autoUpdater.on('update-available', (info) => {
+    sendUpdateStatus({
+      state: 'available',
+      newVersion: (info && info.version) || '',
+      releaseNotes: (info && typeof info.releaseNotes === 'string') ? info.releaseNotes : '',
+      message: 'Update available: App Church v' + ((info && info.version) || '')
+    });
+  });
+  autoUpdater.on('update-not-available', () => {
+    sendUpdateStatus({ state: 'up-to-date', message: "You're on the latest version (v" + app.getVersion() + ').' });
+  });
+  autoUpdater.on('download-progress', (p) => {
+    const pct = Math.round((p && p.percent) || 0);
+    sendUpdateStatus({
+      state: 'downloading',
+      percent: pct,
+      transferred: (p && p.transferred) || 0,
+      total: (p && p.total) || 0,
+      message: 'Downloading update… ' + pct + '%'
+    });
+  });
+  autoUpdater.on('update-downloaded', (info) => {
+    sendUpdateStatus({
+      state: 'downloaded',
+      newVersion: (info && info.version) || '',
+      message: 'Update v' + ((info && info.version) || '') + ' downloaded and verified — ready to install.'
+    });
+  });
+  autoUpdater.on('error', (err) => {
+    const info = updaterErrorInfo(err);
+    sendUpdateStatus({ state: 'error', kind: info.kind, message: info.message });
+  });
+}
+
+// IPC: Updater controls (invoked from the status-bar / settings update UI)
+ipcMain.handle('gm:get-version', () => app.getVersion());
+ipcMain.handle('gm:update-state', () => updateState);
+ipcMain.handle('gm:update-check', async () => {
+  if (!autoUpdater || !app.isPackaged) return updaterUnsupported();
+  try {
+    sendUpdateStatus({ state: 'checking', message: 'Checking for updates…' });
+    await autoUpdater.checkForUpdates();
+    return updateState;
+  } catch (err) {
+    const info = updaterErrorInfo(err);
+    return sendUpdateStatus({ state: 'error', kind: info.kind, message: info.message });
+  }
+});
+ipcMain.handle('gm:update-download', async () => {
+  if (!autoUpdater || !app.isPackaged) return updaterUnsupported();
+  try {
+    sendUpdateStatus({ state: 'downloading', percent: 0, message: 'Downloading update… 0%' });
+    await autoUpdater.downloadUpdate();
+    return updateState;
+  } catch (err) {
+    const info = updaterErrorInfo(err);
+    return sendUpdateStatus({ state: 'error', kind: info.kind, message: info.message });
+  }
+});
+ipcMain.handle('gm:update-install', () => {
+  if (!autoUpdater) return { ok: false, message: UPDATER_MESSAGES.notInstalled };
+  stopAllStreams();
+  // Guided install: closes App Church cleanly, runs the downloaded NSIS
+  // installer (not silent), and relaunches the updated build afterwards.
+  autoUpdater.quitAndInstall(false, true);
+  return { ok: true };
+});
+
 app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => {
     callback(['media', 'display-capture', 'fullscreen', 'window-management'].includes(permission));
   });
+  setupAutoUpdater();
   createMainWindow();
 });
 
