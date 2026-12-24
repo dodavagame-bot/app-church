@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240" role="img" aria-label="Grace and Mercy — blue water dove emblem">
+  <title>Grace &amp; Mercy — Blue Water Dove</title>
+  <defs>
+    <linearGradient id="gmWater" x1="0" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#a8dcff"/>
+      <stop offset="0.45" stop-color="#4aa3e8"/>
+      <stop offset="1" stop-color="#155a9e"/>
+    </linearGradient>
+    <linearGradient id="gmWaterSoft" x1="0" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#cfeaff"/>
+      <stop offset="1" stop-color="#2f7fc4"/>
+    </linearGradient>
+    <clipPath id="gmDoveClip">
+      <path d="M104 118 C92 78 102 36 142 12 C134 52 140 84 160 106 C142 120 118 126 104 118 Z"/>
+      <path d="M84 108 C66 76 66 44 84 20 C92 52 102 76 118 94 C106 106 92 110 84 108 Z"/>
+      <path d="M58 148 C88 118 138 106 176 114 C198 119 206 132 200 148 C192 170 162 184 128 182 C94 180 64 166 58 148 Z"/>
+      <path d="M70 138 L18 116 L30 142 L16 146 L58 160 Z"/>
+      <path d="M68 156 L24 154 L44 168 L30 176 L66 172 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- Water ripples beneath the dove -->
+  <g fill="none" stroke="#3d9be9">
+    <ellipse cx="118" cy="202" rx="66" ry="10" stroke-opacity="0.45" stroke-width="2.5"/>
+    <ellipse cx="118" cy="202" rx="43" ry="6.5" stroke-opacity="0.65" stroke-width="2.5"/>
+    <ellipse cx="118" cy="202" rx="21" ry="3.5" stroke-opacity="0.85" stroke-width="2.5"/>
+  </g>
+
+  <!-- Far wing (lighter, behind) -->
+  <path d="M84 108 C66 76 66 44 84 20 C92 52 102 76 118 94 C106 106 92 110 84 108 Z" fill="url(#gmWaterSoft)" opacity="0.55"/>
+
+  <!-- Dove silhouette -->
+  <g fill="url(#gmWater)">
+    <path d="M70 138 L18 116 L30 142 L16 146 L58 160 Z"/>
+    <path d="M68 156 L24 154 L44 168 L30 176 L66 172 Z"/>
+    <path d="M58 148 C88 118 138 106 176 114 C198 119 206 132 200 148 C192 170 162 184 128 182 C94 180 64 166 58 148 Z"/>
+    <path d="M104 118 C92 78 102 36 142 12 C134 52 140 84 160 106 C142 120 118 126 104 118 Z"/>
+  </g>
+
+  <!-- Water texture over the silhouette: waves, light and bubbles -->
+  <g clip-path="url(#gmDoveClip)">
+    <path d="M10 128 q14 -10 28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0" fill="none" stroke="#dff3ff" stroke-width="3" opacity="0.35"/>
+    <path d="M10 148 q14 -10 28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0" fill="none" stroke="#dff3ff" stroke-width="3" opacity="0.28"/>
+    <path d="M10 168 q14 -10 28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0" fill="none" stroke="#bfe3ff" stroke-width="3" opacity="0.30"/>
+    <path d="M30 84 q14 -10 28 0 t28 0 t28 0 t28 0" fill="none" stroke="#dff3ff" stroke-width="2.5" opacity="0.30"/>
+    <path d="M52 52 q14 -10 28 0 t28 0 t28 0" fill="none" stroke="#dff3ff" stroke-width="2.5" opacity="0.26"/>
+    <ellipse cx="96" cy="66" rx="52" ry="30" fill="#ffffff" opacity="0.16"/>
+    <circle cx="96" cy="150" r="4" fill="#bfe3ff" opacity="0.55"/>
+    <circle cx="122" cy="162" r="3" fill="#bfe3ff" opacity="0.5"/>
+    <circle cx="82" cy="164" r="2.6" fill="#bfe3ff" opacity="0.5"/>
+    <circle cx="140" cy="140" r="2.4" fill="#bfe3ff" opacity="0.45"/>
+  </g>
+
+  <!-- Beak and eye -->
+  <path d="M196 122 L220 131 L197 141 Z" fill="url(#gmWaterSoft)"/>
+  <circle cx="186" cy="129" r="3.6" fill="#06283f"/>
+
+  <!-- Olive sprig (pale blue-white) held at the beak -->
+  <path d="M214 136 q10 10 8 22" fill="none" stroke="#bfe3ff" stroke-width="2.5"/>
+  <path d="M222 148 q10 -2 14 4 q-10 2 -14 -4 Z" fill="#7cc4ff"/>
+  <path d="M220 158 q10 0 13 7 q-10 0 -13 -7 Z" fill="#4aa3e8"/>
+</svg>
