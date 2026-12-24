@@ -3,7 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>App Church — Grace &amp; Mercy Haitian Baptist Church of Tampa</title>
+<title>App Church Dodava - Download</title>
+<meta name="description" content="App Church Dodava — free church presentation software for Windows 11. Bilingual French/English Bible, hymn library with lyric search, live TV outputs and multistream for churches. Download the latest Windows installer free.">
+<meta property="og:title" content="App Church Dodava - Download">
+<meta property="og:description" content="App Church Dodava — free church presentation software for Windows 11. Bilingual French/English Bible, hymn library with lyric search, live TV outputs and multistream for churches. Download the latest Windows installer free.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dodavagame-bot.github.io/app-church/">
+<meta property="og:image" content="https://dodavagame-bot.github.io/app-church/assets/logo-circle.png">
 <link rel="icon" type="image/png" href="assets/logo-circle.png">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -23,7 +29,7 @@
     box-shadow: 0 0 48px rgba(201,162,94,.30), 0 12px 34px rgba(0,0,0,.65);
   }
   .title-block { text-align: center; display: flex; flex-direction: column; gap: 8px; }
-  h1 { font-family: Georgia, serif; font-size: clamp(28px, 4.4vw, 46px); color: #fffaf0; line-height: 1.15; }
+  h1 { font-family: Georgia, serif; font-size: clamp(30px, 4.6vw, 48px); color: #fffaf0; line-height: 1.15; }
   .church-line { font-size: clamp(13px, 1.8vw, 16px); color: #d8b26e; letter-spacing: .7px; text-transform: uppercase; font-weight: 600; }
   .version-pill {
     display: inline-flex; align-items: center; gap: 8px;
@@ -33,33 +39,20 @@
     font-family: 'Cascadia Code', Consolas, monospace;
   }
   .version-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
-  .sub { max-width: 680px; text-align: center; color: #b5b5c2; line-height: 1.62; font-size: 15px; }
+  .sub { max-width: 700px; text-align: center; color: #b5b5c2; line-height: 1.62; font-size: 15px; }
 
   .download-area { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; margin-top: 6px; }
-  .btn-primary {
-    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-    padding: 16px 32px; border-radius: 9px;
-    background: #8b1e32; border: 1.5px solid #c9a25e; color: #fff;
-    text-decoration: none; font-weight: 700; font-size: 16px;
-    box-shadow: 0 12px 34px rgba(139,30,50,.48);
+  .btn-download {
+    display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+    padding: 20px 44px; border-radius: 10px;
+    background: #8b1e32; border: 2px solid #c9a25e; color: #fff;
+    text-decoration: none; font-weight: 800; font-size: 21px;
+    box-shadow: 0 14px 38px rgba(139,30,50,.50);
     transition: background .14s, transform .1s;
     text-align: center;
   }
-  .btn-primary:hover { background: #a8253d; transform: translateY(-1px); }
-  .meta-line { font-size: 12px; color: #8c8c9c; text-align: center; }
-
-  .coming-soon { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; margin-top: 4px; }
-  .soon-badge {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 5px 12px; border-radius: 999px;
-    background: #14141a; border: 1px dashed #3b3b49;
-    color: #9696a8; font-size: 12px; font-weight: 600;
-  }
-  .soon-tag {
-    font-size: 10px; text-transform: uppercase; letter-spacing: .5px;
-    color: #c9a25e; background: rgba(201,162,94,.12);
-    padding: 1px 6px; border-radius: 4px;
-  }
+  .btn-download:hover { background: #a8253d; transform: translateY(-1px); }
+  .meta-line { font-size: 12.5px; color: #8c8c9c; text-align: center; line-height: 1.6; }
 
   .secondary-links { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
   .btn-ghost {
@@ -73,58 +66,69 @@
   .card { background: rgba(20,20,26,.88); border: 1px solid #262632; border-radius: 9px; padding: 17px; }
   .card h3 { color: #e5c17b; font-size: 14px; margin-bottom: 6px; }
   .card p { color: #a9a9b8; font-size: 12.5px; line-height: 1.5; }
+
+  .install { width: 100%; max-width: 700px; background: rgba(20,20,26,.88); border: 1px solid #262632; border-radius: 9px; padding: 20px 24px; margin-top: 6px; }
+  .install h2 { color: #e5c17b; font-size: 16px; margin-bottom: 10px; text-align: center; }
+  .install ol { color: #b5b5c2; font-size: 13.5px; line-height: 1.7; padding-left: 20px; }
+  .install strong { color: #f0dfbd; }
+
   footer { margin-top: 26px; color: #717182; font-size: 12px; text-align: center; line-height: 1.6; }
   footer a { color: #c9a25e; text-decoration: none; }
 </style>
 </head>
 <body>
   <div class="wrap">
-    <img class="logo" src="assets/logo-circle.png" alt="Grace &amp; Mercy Haitian Baptist Church of Tampa Logo">
+    <img class="logo" src="assets/logo-circle.png" alt="App Church Dodava — Grace &amp; Mercy Haitian Baptist Church of Tampa Logo">
 
     <div class="title-block">
-      <h1>App Church</h1>
+      <h1>App Church Dodava</h1>
       <div class="church-line">Grace &amp; Mercy Haitian Baptist Church of Tampa · Bring the Gospel to Your Door.</div>
     </div>
 
-    <div class="version-pill" id="latest-version-pill">
+    <div class="version-pill">
       <span class="dot"></span>
-      <span id="latest-version-text">Latest Release: Windows 11</span>
+      <span id="latest-version">Latest version: v2.0.0</span>
     </div>
 
     <p class="sub">
-      Offline-first Windows 11 church production &amp; livestream control studio. Run Sunday services,
-      mirrored HDMI front TVs, Back Wall confidence projector, bilingual French/English Bible search,
-      Haitian songbook imports, live camera preview, and multi-platform streaming.
+      App Church Dodava is free church presentation software for Windows 11: a bilingual French/English
+      Bible (Louis Segond 1910 + KJV), a built-in library of 1,375 hymns with lyric search, mirrored
+      live outputs for front TVs, and multi-platform streaming controls — offline-first, no account,
+      no subscription.
     </p>
 
     <div class="download-area">
-      <a class="btn-primary" id="download-btn" href="https://github.com/dodavagame-bot/app-church/releases/latest/download/app-church.zip">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <a class="btn-download" id="download-btn" href="https://github.com/dodavagame-bot/app-church/releases/latest/download/App-Church-Setup.exe">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M12 16l-5-5h3V4h4v7h3l-5 5zm-7 4v-2h14v2H5z"/>
         </svg>
-        Download App Church for Windows 11 (app church.zip)
+        Download for Windows
       </a>
-      <div class="meta-line" id="release-meta">
-        Includes <code>app church.exe</code>, <code>songs/</code>, <code>bibles/</code>, <code>themes/</code>, and <code>recordings/</code> · Windows 11 (64-bit)
-      </div>
-
-      <div class="coming-soon">
-        <span class="soon-badge">macOS <span class="soon-tag">Coming Soon</span></span>
-        <span class="soon-badge">Linux <span class="soon-tag">Coming Soon</span></span>
+      <div class="meta-line">
+        Free · Windows 11 (64-bit) · The button always downloads the newest installer directly — no GitHub page to browse.
       </div>
 
       <div class="secondary-links">
-        <a class="btn-ghost" href="https://github.com/dodavagame-bot/app-church/releases">All Releases &amp; Notes</a>
+        <a class="btn-ghost" href="https://github.com/dodavagame-bot/app-church/releases">View all releases on GitHub</a>
         <a class="btn-ghost" href="https://github.com/dodavagame-bot/app-church">GitHub Repository</a>
-        <a class="btn-ghost" href="app%20church.html">Preview Web UI</a>
       </div>
     </div>
 
     <div class="grid">
-      <div class="card"><h3>100% Offline-First</h3><p>Lyrics, bilingual FR/EN Bible search, Haitian songbook importer (JSON/CSV/TXT/SQLite 3), and local recording work with no Wi-Fi.</p></div>
-      <div class="card"><h3>Mirrored HDMI Displays</h3><p>Zero-drift mirrored Left &amp; Right Front TVs plus a high-contrast Back Wall Confidence projector with next cue, chords, and clock.</p></div>
-      <div class="card"><h3>Streaming Accounts</h3><p>Connect YouTube (@graceandmercy011), Facebook, Twitch, Instagram, and TikTok via real system-browser sign-in.</p></div>
-      <div class="card"><h3>Live Diagnostics</h3><p>Green ✓ checkmarks and Red ✗ crosses for cameras, mics/mixers, HDMI TVs, and network with one-click Fix / Reconnect.</p></div>
+      <div class="card"><h3>Bilingual Bible</h3><p>Full French LSG 1910 + English KJV side by side (31,216 verses, fully offline). Click a verse to show it live; Prev / Next step chapter by chapter.</p></div>
+      <div class="card"><h3>1,375 Hymns Built In</h3><p>The complete cesperance.com hymnal with full lyrics and accent-insensitive lyric-phrase search. Add and edit your own songs too.</p></div>
+      <div class="card"><h3>Live TV Outputs</h3><p>Camera Feed + Live Preview in true 16:9, mirrored to the front TVs, with a confidence view for the platform.</p></div>
+      <div class="card"><h3>Multistream</h3><p>Connect YouTube, Facebook, Twitch and more from the Platforms panel and GO LIVE to every connected platform at once.</p></div>
+    </div>
+
+    <div class="install">
+      <h2>How to Install</h2>
+      <ol>
+        <li>Click <strong>Download for Windows</strong> above — the installer <strong>App-Church-Setup.exe</strong> downloads right away.</li>
+        <li>Run the installer. If Windows SmartScreen appears, click <strong>More info → Run anyway</strong> (the installer is not yet code-signed).</li>
+        <li>App Church installs with Desktop + Start Menu shortcuts and appears in <strong>Settings → Apps → Installed apps</strong>.</li>
+        <li>Open App Church and use the <strong>Check for Updates</strong> button in the bottom bar to stay on the latest version automatically.</li>
+      </ol>
     </div>
 
     <footer>
@@ -135,23 +139,15 @@
 
   <script>
     (function () {
-      const api = 'https://api.github.com/repos/dodavagame-bot/app-church/releases/latest';
-      const pill = document.getElementById('latest-version-text');
-      const meta = document.getElementById('release-meta');
-      fetch(api, { headers: { 'Accept': 'application/vnd.github+json' } })
+      var el = document.getElementById('latest-version');
+      fetch('https://api.github.com/repos/dodavagame-bot/app-church/releases/latest', { headers: { 'Accept': 'application/vnd.github+json' } })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (rel) {
           if (!rel || !rel.tag_name) return;
-          const date = rel.published_at ? new Date(rel.published_at).toLocaleDateString() : '';
-          const zip = Array.isArray(rel.assets) ? rel.assets.find(function (a) { return a.name === 'app-church.zip'; }) : null;
-          const sizeMB = zip && zip.size ? (zip.size / (1024 * 1024)).toFixed(1) + ' MB' : '';
-          pill.textContent = 'Latest Release: ' + rel.tag_name + (date ? ' · ' + date : '');
-          meta.innerHTML = 'Version <strong>' + rel.tag_name + '</strong>' +
-            (sizeMB ? ' (' + sizeMB + ')' : '') +
-            ' · Includes <code>app church.exe</code>, <code>songs/</code>, <code>bibles/</code>, <code>themes/</code>, <code>recordings/</code>';
+          el.textContent = 'Latest version: ' + rel.tag_name;
         })
         .catch(function () {
-          // Graceful fallback when offline or before first release is published
+          // Graceful fallback: the static "Latest version: v2.0.0" text stays.
         });
     })();
   </script>
