@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Optional version tag (e.g. v2.0.1). Leave empty to auto-read desktop/package.json."
+        description: "Optional version tag (e.g. v2.0.2). Leave empty to auto-read desktop/package.json."
         required: false
         type: string
 
