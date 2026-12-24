@@ -5,6 +5,18 @@ name: Build Windows Installer
 # GitHub Release v2.0.0. This is the only release-building workflow —
 # the legacy release.yml has its automatic triggers disabled so the two
 # never fight over the release.
+#
+# It also attaches the auto-updater metadata the build emits (latest.yml and
+# the installer's .exe.blockmap): the installed app's electron-updater reads
+# latest.yml from the latest GitHub release to detect, download and verify
+# future updates in-app, one click.
+#
+# It also attaches a STABLE ALIAS copy of the installer, App-Church-Setup.exe,
+# so the public one-click link
+#   https://github.com/dodavagame-bot/app-church/releases/latest/download/App-Church-Setup.exe
+# (README + GitHub Pages download page) always serves the newest installer.
+# The alias is deliberately NOT referenced in latest.yml — electron-updater
+# keeps using the versioned installer file.
 
 on:
   workflow_dispatch:
@@ -38,7 +50,7 @@ jobs:
         working-directory: desktop
         run: npm run dist:win
 
-      - name: Verify the installer exists
+      - name: Verify the installer and updater metadata exist
         shell: pwsh
         run: |
           $exe = "desktop/dist/App-Church-Setup-v2.0.0.exe"
@@ -47,16 +59,41 @@ jobs:
             exit 1
           }
           Get-Item $exe | Select-Object Name, Length, FullName
+          $yml = "desktop/dist/latest.yml"
+          if (-not (Test-Path $yml)) {
+            Write-Error "BUILD FAILED: $yml was not produced by electron-builder. The in-app updater depends on latest.yml (check the publish config in desktop/package.json)."
+            exit 1
+          }
+          Get-Item $yml | Select-Object Name, Length, FullName
+          Get-ChildItem "desktop/dist/*.exe.blockmap" | Select-Object Name, Length, FullName
 
-      - name: Upload installer as a workflow artifact
+      - name: Create the stable alias installer (App-Church-Setup.exe)
+        shell: pwsh
+        run: |
+          $versioned = Get-ChildItem "desktop/dist/App-Church-Setup-v*.exe" | Select-Object -First 1
+          if (-not $versioned) {
+            Write-Error "BUILD FAILED: no versioned installer (App-Church-Setup-v*.exe) found in desktop/dist to alias."
+            exit 1
+          }
+          Copy-Item $versioned.FullName "desktop/dist/App-Church-Setup.exe" -Force
+          Get-Item "desktop/dist/App-Church-Setup.exe" | Select-Object Name, Length, FullName
+
+      - name: Upload installer + alias + updater metadata as workflow artifacts
         uses: actions/upload-artifact@v4
         with:
           name: App-Church-Setup-v2.0.0
-          path: desktop/dist/App-Church-Setup-v2.0.0.exe
+          path: |
+            desktop/dist/App-Church-Setup-v2.0.0.exe
+            desktop/dist/App-Church-Setup.exe
+            desktop/dist/latest.yml
+            desktop/dist/*.exe.blockmap
           if-no-files-found: error
 
-      - name: Attach the installer to Release v2.0.0
+      - name: Attach the installer + alias + updater metadata to Release v2.0.0
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload v2.0.0 "desktop/dist/App-Church-Setup-v2.0.0.exe" --clobber
+        run: |
+          $assets = @("desktop/dist/App-Church-Setup-v2.0.0.exe", "desktop/dist/App-Church-Setup.exe", "desktop/dist/latest.yml")
+          $assets += Get-ChildItem "desktop/dist/*.exe.blockmap" | ForEach-Object { $_.FullName }
+          gh release upload v2.0.0 $assets --clobber
