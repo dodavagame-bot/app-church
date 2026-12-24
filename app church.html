@@ -532,6 +532,11 @@
               <button class="btn xs" id="btn-import-theme">Import</button>
             </div>
           </div>
+          <div class="row" style="margin-top:6px;align-items:center;gap:6px;">
+            <button class="btn xs brand" id="btn-add-bg-theme">＋ Add Background Image</button>
+            <span class="tiny muted">Your photo becomes a theme background</span>
+          </div>
+          <input type="file" id="bg-theme-file-input" accept="image/*" class="hidden">
           <input id="idle-title-input" class="input" value="Grace &amp; Mercy Haitian Baptist Church">
           <input id="idle-sub-input" class="input" value="Bring the Gospel to Your Door. · Tampa, FL">
           <div class="row-between tiny muted" style="flex-wrap:wrap;gap:6px;">
@@ -630,6 +635,7 @@
           <div class="card-title">Multistream Status <span id="stream-state-badge" class="badge">IDLE</span></div>
           <div class="kv"><span class="k">Targets Active</span><span class="v" id="stream-targets-text">None connected</span></div>
           <div class="kv"><span class="k">Reconnect Buffer</span><span class="v" id="stream-buf-text">0 pkts · 0 KB</span></div>
+          <div id="stream-readiness"></div>
           <div class="kv"><span class="k">Recording Path</span><span class="v" style="font-size:9.5px;">Downloads/AppChurch/</span></div>
           <div class="tiny muted" id="rec-stats-text">Not recording</div>
         </div>
@@ -880,6 +886,20 @@
       showDoves: true, style: 'sunday'
     },
     {
+      id: 'grace-mercy',
+      name: 'Grace & Mercy',
+      presetLabel: 'Grace & Mercy',
+      bgTop: '#000000', bgMid: '#000000', bgBottom: '#000000',
+      glowColor: 'rgba(56, 150, 220, 0.20)',
+      accent: '#7cc4ff', text: '#ffffff', subText: '#bcd9f5',
+      lowerThirdBg: 'rgba(0, 0, 0, 0.92)', lowerThirdAccent: '#3d9be9',
+      doveColor: '#bfe3ff', doveShadow: 'rgba(80, 170, 255, 0.50)',
+      showDoves: true, style: 'grace-mercy',
+      emblem: 'assets/grace-mercy-dove.svg',
+      brandTitle: 'Grace & Mercy',
+      brandSub: 'Haitian Baptist Church'
+    },
+    {
       id: 'night-vigil',
       name: 'Veille de Nuit / Night Vigil',
       presetLabel: 'Veille de Nuit',
@@ -937,11 +957,11 @@
   ];
 
   const GM_PLATFORMS = [
-    { id: 'youtube', name: 'YouTube', handle: '@graceandmercy011', defaultRtmp: 'rtmp://a.rtmp.youtube.com/live2', loginUrl: 'https://studio.youtube.com/channel/UC/livestreaming', note: 'Supports direct OAuth 2.0 Live Broadcast API when Client ID is added in config/oauth-config.json.' },
-    { id: 'facebook', name: 'Facebook', handle: 'Page / Live', defaultRtmp: 'rtmps://live-api-s.facebook.com:443/rtmp/', loginUrl: 'https://www.facebook.com/live/producer/', note: 'Meta OAuth login requires a registered Facebook App ID with publish_video / Live Video permissions.' },
-    { id: 'twitch', name: 'Twitch', handle: 'Channel Live', defaultRtmp: 'rtmp://live.twitch.tv/app/', loginUrl: 'https://dashboard.twitch.tv/', note: 'Supports Twitch OAuth 2.0 Implicit/PKCE when Client ID is configured.' },
-    { id: 'instagram', name: 'Instagram', handle: 'Live Producer', defaultRtmp: 'rtmps://live-upload.instagram.com:443/rtmp/', loginUrl: 'https://www.instagram.com/', note: 'Instagram Live RTMP requires an eligible Business/Creator account via Instagram Live Producer.' },
-    { id: 'tiktok', name: 'TikTok', handle: 'LIVE Studio', defaultRtmp: '', loginUrl: 'https://livecenter.tiktok.com/', note: 'TikTok LIVE ingest requires an approved Creator/LIVE Studio account & TikTok developer access.' }
+    { id: 'youtube', name: 'YouTube', liveMethod: 'oauth', handle: '@graceandmercy011', defaultRtmp: 'rtmp://a.rtmp.youtube.com/live2', loginUrl: 'https://studio.youtube.com/channel/UC/livestreaming', note: 'Supports direct OAuth 2.0 Live Broadcast API when Client ID is added in config/oauth-config.json.' },
+    { id: 'facebook', name: 'Facebook', liveMethod: 'oauth', handle: 'Page / Live', defaultRtmp: 'rtmps://live-api-s.facebook.com:443/rtmp/', loginUrl: 'https://www.facebook.com/live/producer/', note: 'Meta OAuth login requires a registered Facebook App ID with publish_video / Live Video permissions.' },
+    { id: 'twitch', name: 'Twitch', liveMethod: 'oauth', handle: 'Channel Live', defaultRtmp: 'rtmp://live.twitch.tv/app/', loginUrl: 'https://dashboard.twitch.tv/', note: 'Supports Twitch OAuth 2.0 Implicit/PKCE when Client ID is configured.' },
+    { id: 'instagram', name: 'Instagram', liveMethod: 'producer', handle: 'Live Producer', defaultRtmp: 'rtmps://live-upload.instagram.com:443/rtmp/', loginUrl: 'https://www.instagram.com/', note: 'Instagram Live RTMP requires an eligible Business/Creator account via Instagram Live Producer.' },
+    { id: 'tiktok', name: 'TikTok', liveMethod: 'producer', handle: 'LIVE Studio', defaultRtmp: '', loginUrl: 'https://livecenter.tiktok.com/', note: 'TikTok LIVE ingest requires an approved Creator/LIVE Studio account & TikTok developer access.' }
   ];
 
   // Strictly Public Domain (KJV 1769, Louis Segond 1910) & CC0 original starter samples.
@@ -1917,11 +1937,59 @@
     };
   }
 
+  // ===== BIBLE CHAPTER STEPPING (transport Prev/Next in Bible mode) =====
+  // Steps sequentially through chapters in the bundled canonical order
+  // (BIBLE_BOOKS_66: 39 OT then 27 NT), crossing book boundaries in both
+  // directions. Chapter counts come from the BIBLE_BOOKS_66 data itself.
+  // Returns { book, chapter, testament } or null at the Bible's ends
+  // (before Genesis 1 / after Revelation 22).
+  function bibleStepChapter(bookEn, chapter, delta) {
+    const books = BIBLE_BOOKS_66;
+    let bi = books.findIndex(b => b.en === canonicalBook(bookEn));
+    if (bi < 0) return null;
+    let ch = Number(chapter) || 1;
+    if (ch < 1) ch = 1;
+    if (ch > books[bi].chapters) ch = books[bi].chapters;
+    let d = Math.trunc(Number(delta) || 0);
+    while (d > 0) {
+      if (ch < books[bi].chapters) ch++;
+      else { bi++; if (bi >= books.length) return null; ch = 1; }
+      d--;
+    }
+    while (d < 0) {
+      if (ch > 1) ch--;
+      else { bi--; if (bi < 0) return null; ch = books[bi].chapters; }
+      d++;
+    }
+    return { book: books[bi].en, chapter: ch, testament: books[bi].testament };
+  }
+
+  // ===== STREAM READINESS (honest per-platform GO LIVE eligibility) =====
+  // state: 'not-connected' | 'needs-setup' | 'manual-only' | 'ready'
+  // A platform is only 'ready' when it is connected with a real OAuth token
+  // (mode 'oauth-dpapi') on a platform whose live push this app can drive.
+  // Instagram/TikTok live ingest runs through the provider's own Live
+  // Producer, so they are 'manual-only' even when an account is linked.
+  function platformReadiness(platform, account) {
+    if (!platform) return { state: 'not-connected', detail: 'Unknown platform.' };
+    if (!account || !account.connected) {
+      return { state: 'not-connected', detail: platform.name + ' is not connected.' };
+    }
+    if (platform.liveMethod === 'producer') {
+      return { state: 'manual-only', detail: platform.name + ' Live starts from its own Live Producer (eligible Business/Creator account) — App Church cannot push to it directly.' };
+    }
+    if (account.mode !== 'oauth-dpapi') {
+      return { state: 'needs-setup', detail: platform.name + ' is marked connected without an OAuth token. Reconnect with the church Client ID (config/oauth-config.json) so App Church can stream to it.' };
+    }
+    return { state: 'ready', detail: platform.name + ' connected via OAuth — ready to stream.' };
+  }
+
   root.GM_CORE = {
     GM_CONSTANTS, GM_THEMES, GM_PLATFORMS, GM_PUBLIC_DOMAIN_DATA, BOOK_CANON, BIBLE_BOOKS_66,
     GM_SQLITE, GM_IMPORTERS, GM_SEARCH,
     normalizeText, canonicalBook, stripChords, makeId,
     computeSyncHash, createLiveState, patchLiveState,
+    bibleStepChapter, platformReadiness,
     StreamFailoverEngine, runCoreSelfTest
   };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -2163,6 +2231,7 @@
       this.backdropId = null;
       this.cameraVideo = null;
       this.logoImage = null;
+      this.emblemCache = new Map();
       if (w.GM_CORE && w.GM_CORE.GM_CONSTANTS && w.GM_CORE.GM_CONSTANTS.CHURCH_LOGO_URI) {
         const li = new Image();
         li.src = w.GM_CORE.GM_CONSTANTS.CHURCH_LOGO_URI;
@@ -2218,6 +2287,18 @@
     }
     setCameraVideo(vidEl) {
       this.cameraVideo = vidEl;
+    }
+    // Theme emblem (e.g. the Grace & Mercy blue water dove SVG): lazily
+    // loaded and cached per renderer; returns the image once it is drawable.
+    _emblemFor(src) {
+      if (!src) return null;
+      let img = this.emblemCache.get(src);
+      if (!img) {
+        img = new Image();
+        img.src = src;
+        this.emblemCache.set(src, img);
+      }
+      return (img.complete && img.naturalWidth > 0) ? img : null;
     }
     _drawCover(ctx, media, mw, mh, W, H) {
       if (!mw || !mh) return;
@@ -2466,7 +2547,9 @@
     _drawIdleBranding(ctx, W, H, state, theme, tSec) {
       ctx.save();
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const hasLogo = state.showLogo !== false && this.logoImage && this.logoImage.complete && this.logoImage.naturalWidth > 0;
+      const embImg = state.showLogo !== false && theme.emblem ? this._emblemFor(theme.emblem) : null;
+      const crestImg = embImg || this.logoImage;
+      const hasLogo = state.showLogo !== false && !!crestImg && crestImg.complete && crestImg.naturalWidth > 0;
       const textShiftY = hasLogo ? H * 0.14 : 0;
 
       // Elegant halo
@@ -2484,7 +2567,7 @@
         ctx.shadowColor = theme.doveShadow || 'rgba(201,162,94,0.45)';
         ctx.shadowBlur = Math.max(14, H * 0.04);
         const lSize = r * 2.02;
-        ctx.drawImage(this.logoImage, cx - lSize / 2, cy - lSize / 2, lSize, lSize);
+        ctx.drawImage(crestImg, cx - lSize / 2, cy - lSize / 2, lSize, lSize);
         ctx.shadowBlur = 0;
         ctx.strokeStyle = theme.accent;
         ctx.globalAlpha = 0.45;
@@ -2509,7 +2592,7 @@
       ctx.shadowColor = 'rgba(0,0,0,0.58)';
       ctx.shadowBlur = 22;
       let titleFontSize = Math.round(H * (hasLogo ? 0.068 : 0.082));
-      const titleTxt = state.idleTitle || 'Grace & Mercy Haitian Baptist Church';
+      const titleTxt = theme.brandTitle || state.idleTitle || 'Grace & Mercy Haitian Baptist Church';
       ctx.font = `700 ${titleFontSize}px Georgia, "Times New Roman", serif`;
       while (titleFontSize > H * 0.036 && ctx.measureText(titleTxt).width > W * 0.86) {
         titleFontSize -= 2;
@@ -2521,7 +2604,7 @@
       ctx.shadowBlur = 10;
       ctx.fillStyle = theme.accent;
       ctx.font = `500 ${Math.round(H * (hasLogo ? 0.032 : 0.036))}px "Segoe UI", system-ui, sans-serif`;
-      ctx.fillText(state.idleSub || 'Haitian Baptist Church · Bienvenue · Byenveni', W / 2, H * 0.595 + textShiftY);
+      ctx.fillText(theme.brandSub || state.idleSub || 'Haitian Baptist Church · Bienvenue · Byenveni', W / 2, H * 0.595 + textShiftY);
 
       // Gentle bottom rule
       ctx.strokeStyle = theme.accent;
@@ -2998,6 +3081,8 @@
       if (!st || st.__request) return;
       if (st.seq >= liveState.seq || Math.abs(st.ts - liveState.ts) > 3000 || st.hash !== liveState.hash) {
         liveState = st; ensureBackdrop(st.backdropId);
+        const thBg = getThemeById(st.themeId);
+        if (thBg && thBg.bgDataUrl && !st.backdropId) renderer.setBackdrop({ id: 'tbg-' + thBg.id, mime: thBg.bgMime || 'image/png', url: thBg.bgDataUrl });
         badgeTxt.textContent = `${viewRole.toUpperCase()} · SEQ #${st.seq} · ${st.hash.slice(0,6)}`;
         if (viewRole === 'confidence') updateConfidenceDOM();
       }
@@ -3102,6 +3187,7 @@
   const isLegacySeedVerse = (v) => (v.translation === 'KJV (PD)' || v.translation === 'LSG 1910 (PD)')
     && LEGACY_SEED_REFS.has(C.canonicalBook(v.book) + '|' + Number(v.chapter) + '|' + Number(v.verse));
   let connectedAccounts = {}; // platformId -> { connected, handle, mode, ts }
+  let platformSetup = {}; // platformId -> true when the native layer reports the church Client ID is missing/placeholder
   let liveState = C.createLiveState();
   let previewState = C.createLiveState();
   let currentDeck = { title: 'Selected Item', sourceType: 'announcement', sourceId: null, slides: [] };
@@ -3208,7 +3294,10 @@
     if (isNative && native.getOAuthStatus) {
       try {
         const nat = await native.getOAuthStatus();
-        Object.keys(nat || {}).forEach(pid => { if (nat[pid].connected) connectedAccounts[pid] = nat[pid]; });
+        Object.keys(nat || {}).forEach(pid => {
+          if (nat[pid].connected) connectedAccounts[pid] = nat[pid];
+          if (nat[pid].setupNeeded) platformSetup[pid] = true;
+        });
       } catch (e) {}
     }
     if (prefs) {
@@ -3262,6 +3351,7 @@
       previewState = C.patchLiveState(previewState, { themeId: id });
       pushLive({ themeId: id });
       savePrefs(); renderThemes();
+      syncThemeBackdrop();
       toast('Switched dashboard preset: ' + getThemeById(id).name, 'ok');
     };
   });
@@ -3278,13 +3368,24 @@
     host.innerHTML = C.GM_PLATFORMS.map(p => {
       const st = connectedAccounts[p.id];
       const ok = !!(st && st.connected);
+      const rd = C.platformReadiness(p, st);
+      let sub;
+      if (ok) {
+        sub = '✓ Connected · ' + esc(st.handle || p.handle);
+        if (rd.state === 'manual-only') sub += ' · Live via Live Producer';
+        else if (rd.state === 'needs-setup') sub += ' · Needs OAuth reconnect to stream';
+      } else if (platformSetup[p.id]) {
+        sub = 'Setup needed — add the church Client ID';
+      } else {
+        sub = esc(p.handle);
+      }
       return `
         <div class="platform-row ${ok ? 'connected' : ''}">
           <div class="plat-left">
             <div class="plat-icon">${PLATFORM_SVGS[p.id] || ''}</div>
             <div style="min-width:0;">
               <div class="plat-name">${esc(p.name)}</div>
-              <div class="plat-sub ${ok ? 'ok' : ''}">${ok ? '✓ Connected · ' + esc(st.handle || p.handle) : esc(p.handle)}</div>
+              <div class="plat-sub ${ok ? 'ok' : ''}">${sub}</div>
             </div>
           </div>
           <button class="btn xs ${ok ? 'ghost' : 'brand'}" data-plat="${p.id}">${ok ? 'Manage' : 'Connect'}</button>
@@ -3294,40 +3395,71 @@
     host.querySelectorAll('[data-plat]').forEach(btn => {
       btn.onclick = () => startPlatformConnect(btn.dataset.plat);
     });
+    renderStreamReadiness();
+  }
+
+  // Honest per-platform streaming status shown in the Multistream card.
+  // 'ready' is the only state GO LIVE will actually push to.
+  function renderStreamReadiness() {
+    const host = document.getElementById('stream-readiness');
+    if (!host) return;
+    const labels = { 'ready': 'READY', 'manual-only': 'LIVE PRODUCER', 'needs-setup': 'NEEDS SETUP', 'not-connected': 'NOT CONNECTED' };
+    const readyNames = [];
+    host.innerHTML = C.GM_PLATFORMS.map(p => {
+      const rd = C.platformReadiness(p, connectedAccounts[p.id]);
+      if (rd.state === 'ready') readyNames.push(p.name);
+      return `<div class="kv"><span class="k">${esc(p.name)}</span><span class="v" title="${esc(rd.detail)}">${labels[rd.state]}</span></div>`;
+    }).join('');
+    document.getElementById('stream-targets-text').textContent = readyNames.length ? readyNames.join(', ') : 'None ready';
   }
 
   async function startPlatformConnect(pid) {
     const p = C.GM_PLATFORMS.find(x => x.id === pid);
     if (!p) return;
-    // Try native Electron OAuth loopback + OS browser first
+    // Native Electron path: a CLEAN OAuth sign-in via the system browser —
+    // the provider's own authorization page (loopback PKCE flow in
+    // desktop/oauth-manager.js). It never assumes an existing session.
     if (isNative && native.oauthConnect) {
       try {
-        toast(`Opening ${p.name} login in your system browser...`, 'ok');
+        toast(`Opening ${p.name} sign-in in your system browser...`, 'ok');
         const res = await native.oauthConnect(pid);
         if (res && res.connected) {
           connectedAccounts[pid] = res;
+          delete platformSetup[pid];
           saveAll(); renderPlatforms();
           toast(`✓ Connected ${p.name} (${res.handle || p.handle})`, 'ok');
           return;
         }
-        if (res && res.reason === 'missing_client_id') {
-          openOAuthModal(p, res.message);
+        if (res && (res.reason === 'setup_needed' || res.reason === 'missing_client_id')) {
+          // No real church Client ID yet: say so plainly, never fake a connection.
+          platformSetup[pid] = true;
+          renderPlatforms();
+          openOAuthModal(p, res.message || `Setup needed: add the church's ${p.name} Client ID in config/oauth-config.json (see config/oauth-config.example.json), then click Connect again.`, { setupNeeded: true });
           return;
         }
+        if (res && res.message) { toast(`${p.name}: ${res.message}`, 'warn'); return; }
+        if (res && res.reason) { toast(`${p.name} sign-in did not complete (${res.reason}).`, 'warn'); return; }
       } catch (err) {
         toast(`${p.name} OAuth error: ${err.message}`, 'warn');
+        return;
       }
     }
     openOAuthModal(p, p.note);
   }
 
-  function openOAuthModal(p, note) {
+  function openOAuthModal(p, note, opts) {
     activeOAuthPlat = p;
     const st = connectedAccounts[p.id];
-    document.getElementById('oauth-modal-title').textContent = `Connect ${p.name}`;
+    const setupNeeded = !!(opts && opts.setupNeeded);
+    document.getElementById('oauth-modal-title').textContent = setupNeeded ? `${p.name} — Setup Needed` : `Connect ${p.name}`;
     document.getElementById('oauth-modal-note').textContent = note;
     document.getElementById('oauth-handle-input').value = (st && st.handle) || p.handle;
     document.getElementById('btn-oauth-disconnect').classList.toggle('hidden', !(st && st.connected));
+    // In setup-needed state there is nothing to sign in to yet: hide the
+    // sign-in and manual-confirm actions so a platform can never be
+    // "connected" by mistake before the church Client ID exists.
+    document.getElementById('btn-oauth-confirm').classList.toggle('hidden', setupNeeded);
+    document.getElementById('btn-oauth-open-browser').classList.toggle('hidden', setupNeeded);
     openModal('modal-oauth');
   }
   document.getElementById('btn-oauth-open-browser').onclick = () => {
@@ -3426,7 +3558,7 @@
   // The slide-deck staging grid was removed in this v1 update. Slide selection state
   // is tracked internally and shown on the Live Preview tile; renderDeck() stays as a
   // no-op so every existing caller (Songs, Bible, Quick Search, shortcuts) keeps working.
-  function renderDeck() {}
+  function renderDeck() { updateBibleNavButtons(); }
 
   function selectSlideForPreview(idx) {
     const sl = currentDeck.slides[idx]; if (!sl) return;
@@ -3445,6 +3577,9 @@
     renderDeck();
   }
   function stepSlide(delta) {
+    // Bible mode: transport Prev/Next walk the Bible book/chapter index
+    // sequentially (Psalm 23 -> 24 -> 25...), crossing book boundaries.
+    if (bibleModeActive()) { stepBibleChapter(delta); return; }
     if (!currentDeck.slides.length) return;
     const next = Math.max(0, Math.min(currentDeck.slides.length - 1, (liveSlideIdx >= 0 ? liveSlideIdx : previewSlideIdx) + delta));
     selectSlideForPreview(next); takePreviewLive();
@@ -3477,6 +3612,7 @@
   }
   function openSongInDeck(id, autoLive) {
     const s = library.songs.find(x => x.id === id); if (!s) return;
+    bibleMode = false;
     currentDeck = { title: s.title, sourceType: 'song', sourceId: s.id, slides: (s.sections||[]).map(sec => ({ label: sec.label, text: sec.lyrics, chords: sec.chords||'', sub: s.title, isBible: false })) };
     previewSlideIdx = -1; liveSlideIdx = -1; renderDeck();
     if (currentDeck.slides.length) { selectSlideForPreview(0); if (autoLive) takePreviewLive(); }
@@ -3496,6 +3632,7 @@
   // English (KJV) directly BELOW in WHITE. Content comes from the bundled
   // KJV + LSG 1910 dataset (bibles/bible-data.js) plus any user-imported verses.
   let bibleTestament = 'OT', bibleBook = null, bibleChapter = null;
+  let bibleMode = false; // true while the current deck is a Bible chapter shown from the Bible browser
   function bibleVersePair(bookEn, chapter, verse) {
     const rows = library.verses.filter(v => C.canonicalBook(v.book) === bookEn && Number(v.chapter) === chapter && Number(v.verse) === verse);
     const isFR = (v) => v.language === 'FR' || /lsg|segond/i.test(v.translation || '');
@@ -3523,10 +3660,49 @@
     const { fr, en } = bibleVersePair(bookEn, chapter, verse);
     const sl = bibleSlide(fr, en);
     if (!sl) { toast('No verse text for this reference in the bundled Bible data.', 'warn'); return; }
+    bibleBook = bookEn; bibleChapter = chapter;
+    const bkDef = C.BIBLE_BOOKS_66.find(b => b.en === bookEn);
+    if (bkDef) bibleTestament = bkDef.testament;
+    bibleMode = true;
     currentDeck = { title: sl.label, sourceType: 'scripture', sourceId: null, slides: [sl] };
     previewSlideIdx = -1; liveSlideIdx = -1; renderDeck();
     selectSlideForPreview(0);
     if (goLive) takePreviewLive();
+  }
+  // ===== BIBLE CHAPTER TRANSPORT (Prev/Next buttons in Bible mode) =====
+  function bibleModeActive() {
+    return bibleMode && currentDeck.sourceType === 'scripture' && !!bibleBook && !!bibleChapter;
+  }
+  function updateBibleNavButtons() {
+    const prev = document.getElementById('btn-prev-slide');
+    const next = document.getElementById('btn-next-slide');
+    if (!prev || !next) return;
+    if (bibleModeActive()) {
+      prev.disabled = !C.bibleStepChapter(bibleBook, bibleChapter, -1);
+      next.disabled = !C.bibleStepChapter(bibleBook, bibleChapter, 1);
+    } else {
+      prev.disabled = false;
+      next.disabled = false;
+    }
+  }
+  function stepBibleChapter(delta) {
+    const nxt = C.bibleStepChapter(bibleBook, bibleChapter, delta);
+    if (!nxt) {
+      toast(delta > 0 ? 'Revelation 22 is the last chapter of the Bible.' : 'Genesis 1 is the first chapter of the Bible.', 'warn');
+      return;
+    }
+    bibleBook = nxt.book; bibleChapter = nxt.chapter; bibleTestament = nxt.testament;
+    document.querySelectorAll('input[name="bible-testament"]').forEach(r => { r.checked = r.value === bibleTestament; });
+    renderBibleBrowser();
+    // If this Bible chapter is what is on air, the new chapter goes live too
+    // (Live Preview + mirrored outputs), exactly like a verse click; if it
+    // was only staged in preview, only the preview advances.
+    const wasLive = !!(liveState.isBible && liveState.mode === 'slide');
+    const verseNums = library.verses
+      .filter(v => C.canonicalBook(v.book) === bibleBook && Number(v.chapter) === bibleChapter)
+      .map(v => Number(v.verse));
+    const firstVerse = verseNums.length ? Math.min(...verseNums) : 1;
+    showBibleVerse(bibleBook, bibleChapter, firstVerse, wasLive);
   }
   function renderBibleBrowser() {
     const bookHost = document.getElementById('bible-book-list');
@@ -3580,20 +3756,132 @@
       </div>`; }).join('') : '<div class="tiny muted" style="padding:14px;text-align:center;">No verses match.</div>';
     host.querySelectorAll('[data-bhit]').forEach(el => {
       const i = Number(el.dataset.bhit);
-      el.onclick = () => { currentDeck = { title: hits[i].primary.book, sourceType: 'scripture', sourceId: null, slides: hits.map(toSlide) }; renderDeck(); selectSlideForPreview(i); takePreviewLive(); };
-      el.ondblclick = () => { currentDeck = { title: hits[i].primary.book, sourceType: 'scripture', sourceId: null, slides: hits.map(toSlide) }; renderDeck(); selectSlideForPreview(i); takePreviewLive(); };
+      el.onclick = () => { bibleMode = false; currentDeck = { title: hits[i].primary.book, sourceType: 'scripture', sourceId: null, slides: hits.map(toSlide) }; renderDeck(); selectSlideForPreview(i); takePreviewLive(); };
+      el.ondblclick = () => { bibleMode = false; currentDeck = { title: hits[i].primary.book, sourceType: 'scripture', sourceId: null, slides: hits.map(toSlide) }; renderDeck(); selectSlideForPreview(i); takePreviewLive(); };
     });
   }
   function renderThemes() {
-    document.getElementById('theme-grid').innerHTML = getAllThemes().map(t => `
+    document.getElementById('theme-grid').innerHTML = getAllThemes().map(t => {
+      let swStyle, swText = 'G†M';
+      if (t.emblem) {
+        swStyle = `background:#000000 url('${esc(t.emblem)}') center/contain no-repeat;`;
+        swText = '';
+      } else if (t.customBg) {
+        swStyle = `background:#0a0a0c${t.bgDataUrl ? ` url('${t.bgDataUrl}') center/cover` : ''};`;
+        swText = '';
+      } else {
+        swStyle = `background:linear-gradient(135deg,${t.bgTop},${t.bgMid},${t.bgBottom});`;
+      }
+      return `
       <div class="theme-card ${liveState.themeId===t.id?'active':''}" data-tid="${esc(t.id)}">
-        <div class="theme-swatch" style="background:linear-gradient(135deg,${t.bgTop},${t.bgMid},${t.bgBottom});color:${t.accent};">G†M</div>
-        <div class="theme-name">${esc(t.name)}</div>
-      </div>`).join('');
+        <div class="theme-swatch" style="${swStyle}color:${t.accent};">${swText}</div>
+        <div class="theme-name">${esc(t.name)}${t.customBg ? ` <button class="btn xs ghost" data-remove-theme="${esc(t.id)}" title="Remove this custom background theme">✕</button>` : ''}</div>
+      </div>`;
+    }).join('');
     document.querySelectorAll('[data-tid]').forEach(el => el.onclick = () => {
       previewState = C.patchLiveState(previewState, { themeId: el.dataset.tid });
       pushLive({ themeId: el.dataset.tid }); savePrefs(); renderThemes();
+      syncThemeBackdrop();
     });
+    document.querySelectorAll('[data-remove-theme]').forEach(btn => btn.onclick = (e) => {
+      e.stopPropagation();
+      removeCustomBgTheme(btn.dataset.removeTheme);
+    });
+    hydrateThemeSwatches();
+  }
+
+  // ===== CUSTOM BACKGROUND THEMES (user-imported images) =====
+  // The image blob is stored in the GM_DB media store (same store as the
+  // other local app media) and the theme record rides along in
+  // customThemes, so both persist across restarts. If IndexedDB is
+  // unavailable, a data URL is kept on the theme record as a fallback.
+  async function hydrateThemeSwatches() {
+    for (const el of document.querySelectorAll('#theme-grid [data-tid]')) {
+      const t = getAllThemes().find(x => x.id === el.dataset.tid);
+      if (!t || !t.customBg || t.bgDataUrl || !t.bgImageId) continue;
+      const sw = el.querySelector('.theme-swatch');
+      if (!sw || sw.dataset.hydrated) continue;
+      sw.dataset.hydrated = '1';
+      try {
+        const all = await window.GM_DB.getAllMedia();
+        const f = all.find(a => a.id === t.bgImageId);
+        if (f && f.blob) sw.style.background = `#0a0a0c url('${URL.createObjectURL(f.blob)}') center/cover`;
+      } catch (e) {}
+    }
+  }
+  async function addCustomBgTheme(file) {
+    if (!file) return null;
+    if (!/^image\//.test(file.type || '')) { toast('Please choose an image file.', 'warn'); return null; }
+    const baseName = (file.name || 'Custom Background').replace(/\.[^.]+$/, '').trim() || 'Custom Background';
+    const id = 'custom-bg-' + Date.now().toString(36);
+    const theme = {
+      id, name: baseName, presetLabel: baseName, customBg: true,
+      bgImageId: null, bgDataUrl: null, bgMime: file.type || 'image/png',
+      bgTop: '#000000', bgMid: '#0a0a0c', bgBottom: '#000000',
+      glowColor: 'rgba(255, 255, 255, 0.10)',
+      accent: '#e5c17b', text: '#ffffff', subText: '#d8d8de',
+      lowerThirdBg: 'rgba(0, 0, 0, 0.88)', lowerThirdAccent: '#c9a25e',
+      doveColor: '#ffffff', doveShadow: 'rgba(255, 255, 255, 0.30)',
+      showDoves: false, style: 'custom-bg'
+    };
+    let stored = false;
+    try { stored = await window.GM_DB.putMedia({ id: 'bgimg-' + id, blob: file, mime: theme.bgMime, name: file.name || baseName }); } catch (e) {}
+    if (stored) {
+      theme.bgImageId = 'bgimg-' + id;
+    } else {
+      theme.bgDataUrl = await new Promise(res => {
+        const r = new FileReader();
+        r.onload = () => res(r.result);
+        r.onerror = () => res(null);
+        r.readAsDataURL(file);
+      });
+      if (!theme.bgDataUrl) { toast('Could not store that image.', 'bad'); return null; }
+    }
+    customThemes.push(theme);
+    await saveAll();
+    renderThemes();
+    toast(`✓ Background theme added: ${theme.name}. Click its card to use it.`, 'ok');
+    return theme;
+  }
+  async function removeCustomBgTheme(id) {
+    const t = customThemes.find(x => x.id === id && x.customBg);
+    if (!t) return;
+    customThemes = customThemes.filter(x => x.id !== id);
+    if (t.bgImageId) { try { await window.GM_DB.deleteMedia(t.bgImageId); } catch (e) {} }
+    if (liveState.themeId === id) {
+      previewState = C.patchLiveState(previewState, { themeId: 'sunday-service' });
+      pushLive({ themeId: 'sunday-service' });
+      savePrefs();
+    }
+    await saveAll();
+    lastBgSyncKey = '__force__';
+    renderThemes();
+    syncThemeBackdrop();
+    toast(`Removed background theme: ${t.name}.`, 'warn');
+  }
+  // Keep the renderers' backdrop in sync with the active theme: a custom
+  // background theme pushes its image to the Live Preview / program
+  // renderers AND into liveState.backdropId, so the mirrored output
+  // windows load the same image from the media store.
+  let lastBgSyncKey = '__boot__';
+  async function syncThemeBackdrop() {
+    const th = getThemeById(liveState.themeId);
+    const key = th ? th.id : '';
+    if (key === lastBgSyncKey) return;
+    lastBgSyncKey = key;
+    const bgId = th && th.bgImageId ? th.bgImageId : null;
+    if (liveState.backdropId !== bgId) pushLive({ backdropId: bgId });
+    for (const r of [previewRenderer, programRenderer]) {
+      try {
+        if (bgId) {
+          const all = await window.GM_DB.getAllMedia();
+          const f = all.find(a => a.id === bgId);
+          if (f && f.blob) { r.setBackdrop({ id: f.id, mime: f.mime, url: URL.createObjectURL(f.blob) }); continue; }
+        }
+        if (th && th.bgDataUrl) r.setBackdrop({ id: 'tbg-' + th.id, mime: th.bgMime || 'image/png', url: th.bgDataUrl });
+        else if (!bgId) r.setBackdrop(null);
+      } catch (e) {}
+    }
   }
 
   // ===== IMPORTERS =====
@@ -3701,10 +3989,29 @@
       if (isNative && native.stopMultistream) native.stopMultistream();
       updateStreamUI(); toast('Multistream stopped.', 'ok'); return;
     }
-    const targets = C.GM_PLATFORMS.filter(p => connectedAccounts[p.id] && connectedAccounts[p.id].connected);
-    if (!targets.length) { toast('Connect at least one platform (YouTube, Facebook, Twitch...) first!', 'warn'); return; }
+    const connected = C.GM_PLATFORMS.filter(p => connectedAccounts[p.id] && connectedAccounts[p.id].connected);
+    if (!connected.length) { toast('Connect at least one platform (YouTube, Facebook, Twitch...) first!', 'warn'); return; }
+    // Stream ONLY to platforms that are actually ready (connected with a
+    // real OAuth token on a push-capable platform). Anything else is
+    // reported per platform — never silently faked as live.
+    const targets = [], skipped = [];
+    for (const p of connected) {
+      const rd = C.platformReadiness(p, connectedAccounts[p.id]);
+      if (rd.state === 'ready') targets.push(p);
+      else skipped.push(rd.detail);
+    }
+    renderStreamReadiness();
+    if (!targets.length) {
+      toast('Not ready to stream yet. ' + skipped.join(' '), 'warn');
+      return;
+    }
+    if (skipped.length) toast('Streaming to ready platforms only. Skipped: ' + skipped.join(' '), 'warn');
     failover.start();
-    if (isNative && native.startMultistream) native.startMultistream({ targets: targets.map(t => t.id), backupRtmp: document.getElementById('rtmp-url').value });
+    if (isNative && native.startMultistream) {
+      const rtmpUrls = {};
+      targets.forEach(p => { if (p.defaultRtmp) rtmpUrls[p.id] = p.defaultRtmp; });
+      native.startMultistream({ targets: targets.map(t => t.id), rtmpUrls, backupRtmp: document.getElementById('rtmp-url').value });
+    }
     else toast(`Browser Mode: Connect via Electron app church.exe for real live push to ${targets.map(t=>t.name).join(', ')}. Running console monitor.`, 'warn');
     clearInterval(streamTimer);
     streamTimer = setInterval(() => { failover.enqueuePacket(48000, Math.random()<0.15); updateStreamUI(); }, 1000);
@@ -3774,7 +4081,7 @@
     bHits.forEach((h,i) => out.push(`<div class="list-item" data-qb="${i}"><div class="row-between"><span class="item-title">${esc(h.primary.book+' '+h.primary.chapter+':'+h.primary.verse)}</span><span class="badge gold">BIBLE</span></div><div class="item-preview">${esc(h.primary.text)}</div></div>`));
     sHits.forEach((s,i) => out.push(`<div class="list-item" data-qs="${i}"><div class="row-between"><span class="item-title">${esc(s.title)}</span><span class="badge brand">SONG</span></div></div>`));
     host.innerHTML = out.join('') || '<div class="tiny muted" style="padding:12px;text-align:center;">No matches.</div>';
-    host.querySelectorAll('[data-qb]').forEach(el => el.onclick = () => { const h = bHits[Number(el.dataset.qb)]; const pr = biblePairOf(h); const sl = bibleSlide(pr.fr, pr.en) || {label:`${h.primary.book} ${h.primary.chapter}:${h.primary.verse}`,text:h.primary.text,sub:'',chords:'',isBible:true}; currentDeck={title:h.primary.book,sourceType:'scripture',sourceId:null,slides:[sl]}; renderDeck(); selectSlideForPreview(0); closeModal('modal-search'); });
+    host.querySelectorAll('[data-qb]').forEach(el => el.onclick = () => { const h = bHits[Number(el.dataset.qb)]; const pr = biblePairOf(h); const sl = bibleSlide(pr.fr, pr.en) || {label:`${h.primary.book} ${h.primary.chapter}:${h.primary.verse}`,text:h.primary.text,sub:'',chords:'',isBible:true}; bibleMode=false; currentDeck={title:h.primary.book,sourceType:'scripture',sourceId:null,slides:[sl]}; renderDeck(); selectSlideForPreview(0); closeModal('modal-search'); });
     host.querySelectorAll('[data-qs]').forEach(el => el.onclick = () => { openSongInDeck(sHits[Number(el.dataset.qs)].id, false); closeModal('modal-search'); });
   }
   document.getElementById('quick-search-input').oninput = runQuickSearch;
@@ -3796,8 +4103,10 @@
   document.getElementById('btn-new-song').onclick = () => openSongEditor(null);
   document.getElementById('btn-export-songs').onclick = () => { const b = new Blob([JSON.stringify({type:'songs',songs:library.songs},null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='grace-mercy-songs.json'; a.click(); };
   document.getElementById('btn-export-theme').onclick = () => { const th=getThemeById(liveState.themeId); const b = new Blob([JSON.stringify({type:'theme',theme:th},null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=`${th.id}.gmtheme.json`; a.click(); };
+  document.getElementById('btn-add-bg-theme').onclick = () => document.getElementById('bg-theme-file-input').click();
+  document.getElementById('bg-theme-file-input').onchange = (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) addCustomBgTheme(f); };
   document.getElementById('btn-import-theme').onclick = () => document.getElementById('universal-file-input').click();
-  document.getElementById('btn-reset-factory').onclick = async () => { library.songs=JSON.parse(JSON.stringify(C.GM_PUBLIC_DOMAIN_DATA.songs)); library.verses=bundledVerseRecords(); customThemes=[]; await saveAll(); populateBibleTranslations(); renderSongs(); renderBible(); renderThemes(); closeModal('modal-settings'); toast('Library reset.', 'ok'); };
+  document.getElementById('btn-reset-factory').onclick = async () => { library.songs=JSON.parse(JSON.stringify(C.GM_PUBLIC_DOMAIN_DATA.songs)); library.verses=bundledVerseRecords(); customThemes=[]; await saveAll(); populateBibleTranslations(); renderSongs(); renderBible(); renderThemes(); lastBgSyncKey='__force__'; syncThemeBackdrop(); closeModal('modal-settings'); toast('Library reset.', 'ok'); };
 
   document.getElementById('btn-take-live').onclick = takePreviewLive;
   document.getElementById('btn-prev-slide').onclick = () => stepSlide(-1);
@@ -3865,6 +4174,7 @@
   loadAll().then(() => {
     populateBibleTranslations(); renderSongs(); renderBible(); renderThemes(); renderPlatforms();
     updateMonitorLabels(); updatePresetChips(); sync.broadcastState(liveState);
+    syncThemeBackdrop();
   }).catch(() => {});
 })();
 </script>
