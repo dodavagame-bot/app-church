@@ -12,5 +12,15 @@ contextBridge.exposeInMainWorld('churchNative', {
   oauthDisconnect: (platform) => ipcRenderer.invoke('gm:oauth-disconnect', platform),
   getOAuthStatus: () => ipcRenderer.invoke('gm:oauth-status'),
   startMultistream: (cfg) => ipcRenderer.invoke('gm:start-multistream', cfg),
-  stopMultistream: () => ipcRenderer.invoke('gm:stop-multistream')
+  stopMultistream: () => ipcRenderer.invoke('gm:stop-multistream'),
+  getAppVersion: () => ipcRenderer.invoke('gm:get-version'),
+  checkForUpdates: () => ipcRenderer.invoke('gm:update-check'),
+  downloadUpdate: () => ipcRenderer.invoke('gm:update-download'),
+  installUpdate: () => ipcRenderer.invoke('gm:update-install'),
+  getUpdateState: () => ipcRenderer.invoke('gm:update-state'),
+  onUpdateStatus: (cb) => {
+    const handler = (_ev, payload) => { try { cb(payload); } catch (e) {} };
+    ipcRenderer.on('gm:update-status', handler);
+    return () => ipcRenderer.removeListener('gm:update-status', handler);
+  }
 });
