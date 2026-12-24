@@ -48,7 +48,7 @@ jobs:
 
       - name: Build the NSIS installer (electron-builder)
         working-directory: desktop
-        run: npm run dist:win
+        run: npm run dist:win -- --publish never
 
       - name: Verify the installer and updater metadata exist
         shell: pwsh
