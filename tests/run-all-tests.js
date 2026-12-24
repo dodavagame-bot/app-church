@@ -177,7 +177,11 @@ test('Stress-tests Multi-Page Interior B-Tree + Overflow Page SQLite 3 (181 rows
 
 console.log('\n4) Bilingual Search, Mirror Sync & Network Failover Stress Tests');
 test('Diacritic-insensitive search matches French/Kreyol words without accents', () => {
-  const hits = C.GM_SEARCH.searchBible(C.GM_PUBLIC_DOMAIN_DATA.verses, 'eternel', 'LSG 1910 (PD)', 'KJV (PD)');
+  // NOTE (v1 update): the shipped seed verse list is EMPTY by design, so this test now
+  // searches the imported sample Bible pack instead of GM_PUBLIC_DOMAIN_DATA.verses.
+  assert.strictEqual(C.GM_PUBLIC_DOMAIN_DATA.verses.length, 0, 'Seed verse list must start EMPTY');
+  const pack = C.GM_IMPORTERS.parseJSONPack(fs.readFileSync(path.join(SAMPLES, 'sample-bible-pack-pd.json'), 'utf8'), {});
+  const hits = C.GM_SEARCH.searchBible(pack.verses, 'eternel', 'LSG 1910 (PD)', 'KJV (PD)');
   assert(hits.length >= 2, 'Expected >= 2 LSG matches for "eternel"');
   assert(hits[0].secondary && hits[0].secondary.translation === 'KJV (PD)', 'Missing EN pair');
 });
@@ -215,6 +219,210 @@ test('Simulated 10x RTMP disconnect/reconnect storm enforces buffer cap & recove
   }
   eng.stop();
   assert.strictEqual(eng.state, 'IDLE');
+});
+
+console.log('\n4b) v1 Update — Bible Browser, Stage & Mirror Audits');
+test('Bible browser: OT/NT radio filter, book/chapter/verse columns, 66-book canon', () => {
+  assert(html.includes('id="bible-filter-ot"') && html.includes('id="bible-filter-nt"'), 'Missing OT/NT radio filter');
+  assert(html.includes('Old Testament / Ancien Testament') && html.includes('New Testament / Nouveau Testament'), 'Missing bilingual radio labels');
+  ['bible-book-list', 'bible-chapter-list', 'bible-verse-list'].forEach(id => assert(html.includes(`id="${id}"`), 'Missing column: ' + id));
+  assert.strictEqual(C.BIBLE_BOOKS_66.length, 66, 'Canon must contain exactly 66 books');
+  assert.strictEqual(C.BIBLE_BOOKS_66.filter(b => b.testament === 'OT').length, 39, 'Expected 39 OT books');
+  assert.strictEqual(C.BIBLE_BOOKS_66.filter(b => b.testament === 'NT').length, 27, 'Expected 27 NT books');
+  assert(C.BIBLE_BOOKS_66.find(b => b.en === 'John' && b.fr === 'Jean' && b.chapters === 21), 'John/Jean canon entry wrong');
+  assert(C.BIBLE_BOOKS_66.find(b => b.en === 'Genesis' && b.fr === 'Genèse' && b.chapters === 50), 'Genesis/Genèse canon entry wrong');
+});
+test('Stage: exactly 2 top tiles (Camera Feed + Live Preview); staging deck & program tile removed', () => {
+  assert(html.includes('monitors-2'), 'Missing monitors-2 layout');
+  assert(!html.includes('monitors-3'), 'Old 3-monitor layout still present');
+  assert(!html.includes('LIVE / PROGRAM'), 'LIVE / PROGRAM panel still present');
+  assert(!html.includes('deck-grid') && !html.includes('deck-wrap'), 'Slide deck staging box still present');
+  assert(html.includes('● CAMERA FEED') && html.includes('● LIVE PREVIEW'), 'Missing Camera Feed / Live Preview tiles');
+});
+test('Front TVs: single mirrored program control (no separate Left/Right open buttons)', () => {
+  assert(html.includes('btn-open-dual-front'), 'Missing mirrored front TV control');
+  assert(!html.includes('btn-open-front-left') && !html.includes('btn-open-front-right'), 'Separate Left/Right TV buttons still present');
+  assert(html.includes('btn-open-confidence'), 'Confidence view control must be preserved');
+});
+
+console.log('\n4c) No-Auth Audit — app opens straight into the workspace (owner order 2026-12-23)');
+test('No auth gate, no Firebase, no cloud sync: app opens straight into main workspace', () => {
+  // No gate markup or auth UI strings anywhere in the shipped page
+  ['auth-gate', 'btn-auth-login', 'btn-auth-signup', 'btn-auth-verified', 'btn-auth-resend',
+   'auth-setup-notice', 'auth-email', 'auth-password', 'SETUP NEEDED', 'SIGN-IN NOT CONFIGURED',
+   '"config/auth-config.js"', 'auth/auth.js', 'sync/cloud-sync.js', 'firebase', 'Log In', 'Sign Up', 'Log Out', 'Sign Out'
+  ].forEach(s => assert(!html.includes(s), 'Auth leftover in HTML: ' + s));
+  // Auth / sync files are gone from the package
+  ['auth', 'sync', path.join('config', 'auth-config.js'), 'AUTH-SETUP.txt', 'firestore.rules', 'storage.rules'
+  ].forEach(f => assert(!fs.existsSync(path.join(ROOT, f)), 'Auth file still packaged: ' + f));
+  // electron-builder config no longer ships them either
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop', 'package.json'), 'utf8'));
+  const froms = [...pkg.build.files, ...pkg.build.extraResources]
+    .filter(e => typeof e === 'object').map(e => e.from);
+  ['../auth', '../sync', '../AUTH-SETUP.txt'].forEach(f =>
+    assert(!froms.includes(f), 'Builder still packages: ' + f));
+  // The main workspace is what loads first — no gate in front of it
+  assert(html.includes('id="studio"'), 'Main studio workspace missing');
+  assert(html.includes('id="splash"'), 'Startup splash missing');
+});
+
+console.log('\n4d) Bundled Song Library — cesperance.com import (owner order 2026-12-23)');
+test('Bundled song dataset loads: every song has collection, number, title and full lyrics', () => {
+  const dataPath = path.join(ROOT, 'songs', 'songs-data.js');
+  assert(fs.existsSync(dataPath), 'songs/songs-data.js missing');
+  const sb = { window: {} };
+  vm.createContext(sb);
+  vm.runInContext(fs.readFileSync(dataPath, 'utf8'), sb, { filename: 'songs/songs-data.js' });
+  const rows = sb.window.GM_SONGS;
+  assert(Array.isArray(rows), 'GM_SONGS is not an array');
+  assert.strictEqual(rows.length, 1375, 'Expected 1375 bundled songs, got ' + rows.length);
+  const perCollection = {};
+  const seenKeys = new Set();
+  for (const r of rows) {
+    assert(Array.isArray(r) && r.length === 7, 'Row must have 7 fields: ' + JSON.stringify(r).slice(0, 80));
+    const [collection, number, title, language, cSlug, sSlug, sections] = r;
+    assert(collection && number && title, 'Song missing collection/number/title: ' + JSON.stringify(r).slice(0, 80));
+    assert(Array.isArray(sections) && sections.length >= 1, 'Song has no sections: ' + title);
+    for (const sec of sections) {
+      assert(sec[0], 'Section without label in: ' + title);
+      assert(typeof sec[1] === 'string' && sec[1].trim().length > 0, 'Empty lyrics in ' + title + ' [' + sec[0] + ']');
+    }
+    const key = cSlug + '|' + sSlug;
+    assert(!seenKeys.has(key), 'Duplicate song page: ' + key);
+    seenKeys.add(key);
+    perCollection[collection] = (perCollection[collection] || 0) + 1;
+  }
+  const expected = {
+    "Chant D'Espérance": 481, 'Mélodies Joyeuses': 267,
+    'Haiti Chante Avec Radio Lumière': 91, 'Échos Des Élus': 82,
+    'La Voix Du Réveil': 63, 'Réveillons-Nous': 164,
+    "L'ombre Du Réveil": 134, "Gloire À L'Agneau": 66,
+    'Réveillons-Nous Chrétiens': 27
+  };
+  assert.deepStrictEqual(perCollection, expected, 'Per-collection counts mismatch: ' + JSON.stringify(perCollection));
+  // Spot check: Chant d'Espérance #136 with its refrain, accents intact
+  const s136 = rows.find(r => r[4] === 'chant-desperance' && r[1] === '136');
+  assert(s136 && s136[2] === 'Tout joyeux bénissons le Seigneur', 'Chant d\'Espérance #136 missing/wrong');
+  const refrain = s136[6].find(sec => sec[0] === 'Refrain');
+  assert(refrain && refrain[1].includes('Gloire à Dieu! Gloire à Dieu!'), '#136 refrain lyrics wrong');
+});
+
+test('Song search matches lyric phrases, titles and numbers across the bundled library', () => {
+  const sb = { window: {} };
+  vm.createContext(sb);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'songs', 'songs-data.js'), 'utf8'), sb, { filename: 'songs/songs-data.js' });
+  // Convert rows to app song records exactly like bundledSongRecords() in the page
+  const records = sb.window.GM_SONGS.map(r => ({
+    id: 'cesp-' + r[4] + '-' + r[5], number: r[1], title: r[2], author: '', book: r[0],
+    language: r[3] || 'FR', key: '',
+    sections: r[6].map(sec => ({ label: /^\d+$/.test(sec[0]) ? 'Verse ' + sec[0] : sec[0], lyrics: sec[1], chords: '' })),
+    _bundled: 1
+  }));
+  // A phrase that exists ONLY inside lyrics (not in any title)
+  const byLyric = C.GM_SEARCH.searchSongs(records, 'célestes phalanges');
+  assert(byLyric.some(s => s.title === 'Tout joyeux bénissons le Seigneur'), 'Lyric-phrase search missed #136');
+  // Accent-insensitive: same phrase without accents must hit the same song
+  const noAccent = C.GM_SEARCH.searchSongs(records, 'celestes phalanges');
+  assert(noAccent.some(s => s.title === 'Tout joyeux bénissons le Seigneur'), 'Accent-insensitive lyric search missed #136');
+  // Title and number search, scoped by the book filter
+  assert(C.GM_SEARCH.searchSongs(records, 'Tout joyeux bénissons').some(s => s.number === '136'), 'Title search missed #136');
+  // #136 exists twice in Chant d'Espérance (French + Creole parallel numbering)
+  const byNumber = C.GM_SEARCH.searchSongs(records, '136', 'Chant D\'Espérance');
+  assert.strictEqual(byNumber.length, 2, 'Expected both #136 songs (FR + HT), got ' + byNumber.length);
+  assert(byNumber.some(s => s.title === 'Tout joyeux bénissons le Seigneur'), 'FR #136 missing from number search');
+});
+
+test('Songs wiring: dataset script tag, bundled merge, builder ships songs/', () => {
+  assert(html.includes('<script src="songs/songs-data.js"></script>'), 'Missing songs-data.js script tag');
+  assert(html.includes('function bundledSongRecords()'), 'Missing bundledSongRecords()');
+  assert(html.includes("library.songs.filter(s => !s._bundled)"), 'saveAll must not persist bundled songs');
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop', 'package.json'), 'utf8'));
+  const froms = [...pkg.build.files, ...pkg.build.extraResources].filter(e => typeof e === 'object').map(e => e.from);
+  assert(froms.filter(f => f === '../songs').length === 2, 'Builder must ship ../songs in files + extraResources');
+  assert.strictEqual(pkg.version, '2.0.0', 'Version must stay 2.0.0');
+});
+
+console.log('\n4e) Real Electron App — No Edge/Browser Launcher Audit (owner order 2026-12-24)');
+test('No .url internet shortcuts or .lnk files anywhere in the package tree', () => {
+  const found = [];
+  (function walk(dir) {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (e.name === 'node_modules' || e.name === '.git') continue;
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (/\.(url|lnk)$/i.test(e.name)) found.push(path.relative(ROOT, p));
+    }
+  })(ROOT);
+  assert.deepStrictEqual(found, [], 'Browser shortcut files found: ' + found.join(', '));
+});
+
+test('Launcher scripts never open Edge/Chrome/a browser (no msedge, no --app=, no HTML shell-open)', () => {
+  const launchers = ['Launch App Church.cmd', 'Create Desktop Shortcut.ps1', 'package-windows.ps1', 'publish-update.ps1'];
+  for (const f of launchers) {
+    const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    ['msedge', '--app=', 'microsoft\\edge', 'chrome.exe', 'google\\chrome'].forEach(bad =>
+      assert(!src.toLowerCase().includes(bad), f + ' still contains browser-launch string: ' + bad));
+  }
+  const cmd = fs.readFileSync(path.join(ROOT, 'Launch App Church.cmd'), 'utf8');
+  assert(cmd.includes('app church.exe'), 'Launcher must start the packaged Electron exe when present');
+  assert(cmd.includes('electron.exe'), 'Launcher must fall back to the bundled Electron runtime (desktop project)');
+  assert(!/start\s+"[^"]*"\s+"%HTML_FILE%"/.test(cmd), 'Launcher must not shell-open the HTML file in a browser');
+  assert(!cmd.includes('HTML_FILE'), 'Launcher must not reference the HTML file at all');
+});
+
+test('electron-builder config: real NSIS installer, App Church identity, own icon, shortcuts', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop', 'package.json'), 'utf8'));
+  const b = pkg.build;
+  assert.strictEqual(pkg.version, '2.0.0', 'Version must stay 2.0.0');
+  assert.strictEqual(b.appId, 'com.appchurch.desktop',
+    'appId must be exactly com.appchurch.desktop (owner order 2026-12-24), got: ' + b.appId);
+  assert.strictEqual(b.directories && b.directories.output, 'dist',
+    'electron-builder output must be desktop/dist so the installer lands at desktop/dist/App-Church-Setup-v2.0.0.exe');
+  assert.strictEqual(b.productName, 'App Church', 'productName must be "App Church"');
+  assert.deepStrictEqual(b.win.target, ['nsis'], 'win target must be nsis only');
+  assert.strictEqual(b.win.artifactName, 'App-Church-Setup-v${version}.exe',
+    'artifactName must produce exactly App-Church-Setup-v2.0.0.exe');
+  const iconPath = path.join(ROOT, 'desktop', b.win.icon);
+  assert(fs.existsSync(iconPath), 'win.icon file missing: ' + b.win.icon);
+  const ico = fs.readFileSync(iconPath);
+  assert.strictEqual(ico.readUInt16LE(0), 0, 'ICO reserved field must be 0');
+  assert.strictEqual(ico.readUInt16LE(2), 1, 'win.icon is not a valid ICO file');
+  const count = ico.readUInt16LE(4);
+  const sizes = [];
+  for (let i = 0; i < count; i++) sizes.push(ico[6 + i * 16] || 256);
+  assert(sizes.includes(16) && sizes.includes(256),
+    'ICO must include 16px and 256px entries for taskbar pinning, got: ' + sizes.join(','));
+  assert.strictEqual(b.nsis.oneClick, false, 'NSIS must be the assisted installer (oneClick=false)');
+  assert.strictEqual(b.nsis.perMachine, false, 'NSIS must be a standard per-user install (perMachine=false)');
+  assert.strictEqual(b.nsis.createDesktopShortcut, true, 'Desktop shortcut must be created');
+  assert.strictEqual(b.nsis.createStartMenuShortcut, true, 'Start Menu shortcut must be created');
+  assert.strictEqual(b.nsis.shortcutName, 'App Church', 'Shortcut name must be exactly "App Church"');
+  assert(pkg.scripts && /electron-builder --win nsis/.test(pkg.scripts['dist:win'] || ''),
+    'dist:win script must build the NSIS installer');
+});
+
+test('GitHub Actions: build-windows.yml builds the real installer and attaches it to Release v2.0.0', () => {
+  const wfPath = path.join(ROOT, '.github', 'workflows', 'build-windows.yml');
+  assert(fs.existsSync(wfPath), 'Missing .github/workflows/build-windows.yml');
+  const wf = fs.readFileSync(wfPath, 'utf8');
+  assert(wf.includes('name: Build Windows Installer'), 'Workflow name must be "Build Windows Installer"');
+  assert(wf.includes('workflow_dispatch'), 'Workflow must allow manual runs (workflow_dispatch)');
+  assert(wf.includes('contents: write'), 'Workflow needs contents: write to upload the release asset');
+  assert(wf.includes('runs-on: windows-latest'), 'Workflow must build on windows-latest');
+  assert(wf.includes('actions/checkout@v4'), 'Workflow must use actions/checkout@v4');
+  assert(wf.includes('actions/setup-node@v4'), 'Workflow must use actions/setup-node@v4');
+  assert(wf.includes('npm install'), 'Workflow must npm install the desktop project');
+  assert(wf.includes('npm run dist:win'), 'Workflow must run npm run dist:win');
+  assert(wf.includes('actions/upload-artifact@v4'), 'Workflow must upload the exe as an artifact');
+  assert(wf.includes('desktop/dist/App-Church-Setup-v2.0.0.exe'), 'Workflow must reference the exact installer path desktop/dist/App-Church-Setup-v2.0.0.exe');
+  assert(wf.includes('gh release upload v2.0.0'), 'Workflow must attach the exe to the existing Release v2.0.0 via gh release upload');
+  assert(wf.includes('--clobber'), 'gh release upload must use --clobber so re-runs replace the asset');
+  assert(wf.includes('GITHUB_TOKEN'), 'Workflow must pass GH_TOKEN from secrets.GITHUB_TOKEN');
+  // Legacy release.yml must not auto-fire and fight build-windows.yml over the release
+  const legacy = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
+  const onBlock = legacy.split('jobs:')[0];
+  assert(!/^\s+push:/m.test(onBlock), 'release.yml automatic push trigger must stay disabled');
+  assert(!/tags:/m.test(onBlock), 'release.yml automatic tag trigger must stay disabled');
 });
 
 console.log('\n5) Licensing & Branding Checks');
