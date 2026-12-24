@@ -1,35 +1,68 @@
-# App Church — Grace and Mercy Haitian Baptist Church of Tampa
+# App Church Dodava
+
+[![Download for Windows](https://img.shields.io/badge/Download%20for%20Windows-Installer%20(.exe)-8b1e32?style=for-the-badge&logo=windows)](https://github.com/dodavagame-bot/app-church/releases/latest/download/App-Church-Setup.exe)
+
+## ⬇️ [Download Latest Windows Installer](https://github.com/dodavagame-bot/app-church/releases/latest/download/App-Church-Setup.exe)
+
+That link **always downloads the newest version** of the App Church Windows installer (`App-Church-Setup.exe`) — no GitHub browsing needed.
+
+- Prefer the exact v2.0.0 file? Direct link: [App-Church-Setup-v2.0.0.exe](https://github.com/dodavagame-bot/app-church/releases/download/v2.0.0/App-Church-Setup-v2.0.0.exe)
+- Download page: **https://dodavagame-bot.github.io/app-church/**
+
+---
+
+**App Church Dodava — Free church presentation software for Windows 11.**
+
+App Church is a free, offline-first Windows 11 app for running church services: a bilingual French/English Bible (Louis Segond 1910 + KJV) with click-to-display verses, a built-in library of 1,375 hymns with full lyric-phrase search, mirrored live outputs for front TVs, and multi-platform streaming controls. It was built for **Grace and Mercy Haitian Baptist Church of Tampa** — and any church is welcome to use it.
 
 > **"Bring the Gospel to Your Door."** · YouTube: **`@graceandmercy011`**
 
-A sleek, dark obsidian, **offline-first Windows 11 church production & livestream control app** built for **Grace and Mercy Haitian Baptist Church of Tampa**.
+---
+
+## Install (Windows 11)
+
+1. Click **Download Latest Windows Installer** above — the `.exe` downloads immediately.
+2. Run **`App-Church-Setup.exe`**. If Windows SmartScreen appears, click **More info → Run anyway** (the installer is not yet code-signed).
+3. App Church installs with **Desktop + Start Menu shortcuts** using the official Grace & Mercy icon, and registers in **Settings → Apps → Installed apps** so you can uninstall it anytime.
+4. Open **App Church** from the Start Menu or Desktop like any Windows app. Pin it to the taskbar and it keeps the App Church icon — it is a real standalone Electron desktop app, never a browser or Microsoft Edge window.
+5. **Updates are built in:** use the **Check for Updates** button in the app's bottom bar — newer versions download in the background and install in one click.
 
 ---
 
-## Quick Launch (Windows 11)
+## Features
 
-App Church is a **real standalone Electron desktop app** — it never opens in Microsoft Edge or any web browser.
+- **Bilingual Bible** — full French LSG 1910 + English KJV side by side (31,216 verses bundled, works fully offline). Click a verse to send it to the Live Preview and mirrored front TVs. **Prev / Next** transport buttons step chapter by chapter (Psalm 23 → 24 → 25…).
+- **1,375-song hymnal built in** — the complete cesperance.com library (Chant d'Espérance, Mélodies Joyeuses, Réveillons-Nous and more) with full lyrics and accent-insensitive lyric-phrase search. Add and edit your own songs too.
+- **Live outputs** — two true 16:9 tiles (Camera Feed + Live Preview) with mirrored HDMI front TVs and a confidence view.
+- **Multistream** — connect YouTube, Facebook, Twitch and more from the Platforms panel and GO LIVE to all connected platforms (uses your church's own platform accounts/Client IDs).
+- **Themes** — including the pure-black **Grace & Mercy** theme with the water-blue dove, plus import your own custom background images.
+- **Offline-first** — Bible, songs, themes and recordings all work with no internet. No account, no login, no subscription — free.
 
-**Recommended (installer):**
-1. Build the installer once (see `desktop\` commands below) or get **`App-Church-Setup-v2.0.0.exe`** from the v2.0.0 GitHub Release.
-2. Run the Setup `.exe` — it installs **App Church** with Desktop + Start Menu shortcuts using the official Grace & Mercy icon (`assets/app-church.ico`). Pin it to the taskbar and it keeps the App Church icon.
-3. Open **App Church** from the Start Menu or Desktop like any Windows app. Uninstall anytime via **Settings → Apps → Installed apps**.
+---
 
-**From the extracted zip (developer/portable):**
-1. Extract **`App-Church-v2.0.0.zip`** into any folder (e.g., `Documents\AppChurch\`).
+## Quick Launch (from the source zip, developer/portable)
+
+The installer above is the recommended way to run App Church. From the extracted **`App-Church-v2.0.0.zip`** instead:
+
+1. Extract the zip into any folder (e.g., `Documents\AppChurch\`).
 2. Double-click **`Launch App Church.cmd`** — it starts the Electron app only (the packaged `app church.exe` if present, otherwise the Electron project in `desktop\`). If no Electron runtime exists yet, it prints the exact build commands instead of opening a browser.
-3. Run **`Create Desktop Shortcut.ps1`** in PowerShell to place the **official circular Grace & Mercy G†M logo icon (`assets/app-church.ico`)** on your Windows 11 Desktop & Taskbar!
+3. Optionally run **`Create Desktop Shortcut.ps1`** in PowerShell to place the **official circular Grace & Mercy logo icon (`assets/app-church.ico`)** on your Desktop.
 
 ---
 
-## Build Standalone `app church.exe` + `app church.zip`
+## Build the Installer Yourself
+
+Requires Node.js LTS on Windows:
 
 ```powershell
-# Requires Node.js LTS (and optional FFmpeg for native multi-platform RTMP push)
-winget install Gyan.FFmpeg
-powershell -ExecutionPolicy Bypass -File .\package-windows.ps1
+cd desktop
+npm install
+npm run dist:win
 ```
-Output: **`app church.exe`** (inside `dist\`) and **`app church.zip`** (at project root) containing the executable, launcher, icon assets, and folders (`songs/`, `bibles/`, `themes/`, `recordings/`, `config/`).
+
+Output: **`desktop\dist\App-Church-Setup-v2.0.0.exe`** (NSIS installer), plus `latest.yml` and the `.exe.blockmap` used by the in-app auto-updater. Optional: `winget install Gyan.FFmpeg` for native multi-platform RTMP push.
+
+Every push to `main` that touches `desktop/**` also triggers the **Build Windows Installer** GitHub Actions workflow (`.github/workflows/build-windows.yml`), which builds on `windows-latest` and attaches the versioned installer, a stable **`App-Church-Setup.exe`** alias, `latest.yml`, and the blockmap to the GitHub release — so the download links at the top of this README always serve the newest build.
 
 ---
 
@@ -37,44 +70,12 @@ Output: **`app church.exe`** (inside `dist\`) and **`app church.zip`** (at proje
 
 - **Manual RTMP text boxes are hidden** under `Advanced (Manual RTMP / Backup)` inside the **Platforms** panel.
 - Clicking **Connect** on any platform launches the real system browser (Edge/Chrome) — **App Church never asks for or stores your email or password**.
-- To enable full automated OAuth 2.0 PKCE token exchange + **Windows DPAPI encrypted storage (`safeStorage`)** inside `app church.exe`:
+- To enable full automated OAuth 2.0 PKCE token exchange + **Windows DPAPI encrypted storage (`safeStorage`)** inside the app:
   1. Copy `config/oauth-config.example.json` → `config/oauth-config.json` *(gitignored automatically!)*.
   2. Insert your church's real Developer Client IDs (Redirect URI: `http://127.0.0.1:48123/oauth/callback`).
   3. Re-launch App Church and click **Connect**.
 
 > **Honest platform notes:** Instagram Live RTMP requires an eligible Business/Creator account via Live Producer. TikTok LIVE ingest requires an approved Creator/LIVE Studio account & developer access.
-
----
-
-## Push to GitHub & Enable Auto-Releases (`dodavagame-bot/app-church`)
-
-**First-time setup:**
-```powershell
-cd "C:\Users\Nemour Ery Dodava\.gemini\antigravity\scratch\app-church"
-git init
-git config user.name "dodavagame-bot"
-git config user.email "dodavagame@gmail.com"
-git add .
-git commit -m "App Church v1.0.0 — Grace & Mercy Haitian Baptist Church of Tampa"
-git branch -M main
-git remote add origin https://github.com/dodavagame-bot/app-church.git
-git push -u origin main
-git tag v1.0.0
-git push origin v1.0.0
-```
-
-Then enable Pages once on GitHub:
-- **Repository → Settings → Pages → Build and deployment → Source: `GitHub Actions`**.
-- Live download page: **https://dodavagame-bot.github.io/app-church/**
-- Direct latest Windows 11 download: **https://github.com/dodavagame-bot/app-church/releases/latest/download/app-church.zip**
-
-**Publish any future version update (one command, e.g., `v1.0.1`):**
-```powershell
-git add -A; git commit -m "Release v1.0.1"; git tag v1.0.1; git push origin main --follow-tags
-```
-*(Or run `.\publish-update.ps1 v1.0.1 "Describe what changed"`.)*
-
-> **Note on archive filename:** GitHub Releases converts spaces in uploaded asset filenames to dots (`app.church.zip`), which breaks direct URLs. Therefore the automated release asset is strictly named **`app-church.zip`** so `releases/latest/download/app-church.zip` always works reliably.
 
 ---
 
@@ -85,24 +86,25 @@ app-church/
 ├── app church.html              # Single-file offline desktop UI (obsidian broadcast studio)
 ├── Launch App Church.cmd        # Electron-only launcher (starts the desktop app; never opens a browser)
 ├── Create Desktop Shortcut.ps1  # Binds official Grace & Mercy .ico to Windows Desktop
-├── package-windows.ps1          # One-command Electron app church.exe + app church.zip builder
+├── package-windows.ps1          # One-command Electron app builder script
 ├── assets/
 │   ├── app-church.ico           # Multi-size Windows 11 icon (16..256 px)
 │   ├── icon-512.png / icon-256.png / logo-circle.png
-│   └── grace-mercy-logo.png     # Original uploaded logo
-├── desktop/                     # Electron native wrapper (frameless titlebar, OAuth DPAPI, FFmpeg)
+│   ├── grace-mercy-logo.png     # Original uploaded logo
+│   └── grace-mercy-dove.svg     # Water-blue dove emblem (Grace & Mercy theme)
+├── desktop/                     # Electron native wrapper (frameless titlebar, OAuth DPAPI, FFmpeg, auto-updater)
 │   ├── main.js
 │   ├── oauth-manager.js
 │   ├── preload.js
 │   └── package.json
 ├── config/oauth-config.example.json
-├── songs/                       # Drop Haitian songbooks here (JSON/CSV/TXT/SQLite)
-├── bibles/                      # Drop French/English/Kreyòl Bible files here
+├── songs/                       # Bundled 1,375-song library + your own songbooks (JSON/CSV/TXT/SQLite)
+├── bibles/                      # Bundled bilingual LSG 1910 + KJV Bible data
 ├── themes/                      # Swappable Sunday/Event theme packs
 ├── recordings/                  # Portable recordings folder (default: Downloads/AppChurch/)
-├── docs/index.html              # GitHub Pages one-click download site
-├── .github/workflows/           # Auto-deploy GitHub Pages + Windows .exe Release CI
-├── samples/                     # Public Domain (KJV 1769, LSG 1910) & CC0 starter packs
+├── docs/                        # GitHub Pages download site (index.html, robots.txt, sitemap.xml)
+├── .github/workflows/           # Windows installer CI (build-windows.yml) + GitHub Pages deploy
+├── samples/                     # Public Domain (KJV, LSG 1910) & CC0 starter packs
 └── tests/                       # Automated Node QA suite + defect log
 ```
 
@@ -110,4 +112,4 @@ app-church/
 
 ## Licensing
 
-Code is MIT licensed (`LICENSE`). No copyrighted Bible translations or copyrighted Haitian songbooks are hardcoded; only public-domain samples (KJV 1769, Louis Segond 1910, *Amazing Grace* 1779) and an original CC0 welcome slide are bundled.
+Code is MIT licensed (`LICENSE`). No copyrighted Bible translations or copyrighted Haitian songbooks are hardcoded; the bundled Bible is public domain (KJV, Louis Segond 1910) and the bundled hymn library is the public cesperance.com collection.
