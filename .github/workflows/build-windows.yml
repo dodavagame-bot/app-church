@@ -1,10 +1,11 @@
 name: Build Windows Installer
 
-# Builds the REAL standalone Windows installer (App-Church-Setup-v2.0.0.exe)
-# with electron-builder on a Windows runner and attaches it to the EXISTING
-# GitHub Release v2.0.0. This is the only release-building workflow —
-# the legacy release.yml has its automatic triggers disabled so the two
-# never fight over the release.
+# Builds the REAL standalone Windows installer (App-Church-Setup-v<version>.exe)
+# with electron-builder on a Windows runner and attaches it to the GitHub
+# Release for the version in desktop/package.json (tag "v<version>"),
+# creating that release first when it does not exist yet. This is the only
+# release-building workflow — the legacy release.yml has its automatic
+# triggers disabled so the two never fight over a release.
 #
 # It also attaches the auto-updater metadata the build emits (latest.yml and
 # the installer's .exe.blockmap): the installed app's electron-updater reads
@@ -42,6 +43,16 @@ jobs:
         with:
           node-version: 20
 
+      - name: Resolve the release version from desktop/package.json
+        id: ver
+        shell: pwsh
+        run: |
+          $pkg = Get-Content "desktop/package.json" -Raw | ConvertFrom-Json
+          $tag = "v$($pkg.version)"
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "version=$($pkg.version)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "Building App Church $tag (installer App-Church-Setup-$tag.exe)"
+
       - name: Install desktop dependencies
         working-directory: desktop
         run: npm install
@@ -53,7 +64,7 @@ jobs:
       - name: Verify the installer and updater metadata exist
         shell: pwsh
         run: |
-          $exe = "desktop/dist/App-Church-Setup-v2.0.0.exe"
+          $exe = "desktop/dist/App-Church-Setup-${{ steps.ver.outputs.tag }}.exe"
           if (-not (Test-Path $exe)) {
             Write-Error "BUILD FAILED: $exe was not produced by electron-builder. Check the dist:win step log above."
             exit 1
@@ -81,19 +92,25 @@ jobs:
       - name: Upload installer + alias + updater metadata as workflow artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: App-Church-Setup-v2.0.0
+          name: App-Church-Setup-${{ steps.ver.outputs.tag }}
           path: |
-            desktop/dist/App-Church-Setup-v2.0.0.exe
+            desktop/dist/App-Church-Setup-${{ steps.ver.outputs.tag }}.exe
             desktop/dist/App-Church-Setup.exe
             desktop/dist/latest.yml
             desktop/dist/*.exe.blockmap
           if-no-files-found: error
 
-      - name: Attach the installer + alias + updater metadata to Release v2.0.0
+      - name: Publish the installer + alias + updater metadata to the version's GitHub Release
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $assets = @("desktop/dist/App-Church-Setup-v2.0.0.exe", "desktop/dist/App-Church-Setup.exe", "desktop/dist/latest.yml")
+          $tag = "${{ steps.ver.outputs.tag }}"
+          $existingTags = gh release list --json tagName --jq ".[].tagName"
+          if ($existingTags -notcontains $tag) {
+            gh release create "$tag" --title "App Church $tag — Grace & Mercy Haitian Baptist Church" --notes-file RELEASE_NOTES.md
+            if ($LASTEXITCODE -ne 0) { Write-Error "RELEASE FAILED: could not create GitHub Release $tag."; exit 1 }
+          }
+          $assets = @("desktop/dist/App-Church-Setup-$tag.exe", "desktop/dist/App-Church-Setup.exe", "desktop/dist/latest.yml")
           $assets += Get-ChildItem "desktop/dist/*.exe.blockmap" | ForEach-Object { $_.FullName }
-          gh release upload v2.0.0 $assets --clobber
+          gh release upload "$tag" $assets --clobber
