@@ -189,7 +189,7 @@ const UPDATER_MESSAGES = {
   offline: 'Update check failed — you appear to be offline. Connect this PC to the internet, then tap Retry.',
   rateLimited: 'GitHub is rate-limiting update checks right now (too many requests). Please wait a few minutes, then tap Retry.',
   noRelease: 'No published release was found on GitHub yet, so there is nothing to update to. Please try again later.',
-  notInstalled: 'Automatic updates are available in the installed app. This copy is running unpacked (portable/dev), so please install App Church with App-Church-Setup-v2.0.0.exe to enable one-click updates.'
+  notInstalled: 'Automatic updates are available in the installed app. This copy is running unpacked (portable/dev), so please install App Church with App-Church-Setup-v2.0.1.exe to enable one-click updates.'
 };
 
 // Map raw electron-updater/network errors to clear, distinct human messages.

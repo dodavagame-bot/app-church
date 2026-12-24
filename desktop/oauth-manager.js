@@ -169,8 +169,26 @@ function getStatus() {
   return out;
 }
 
-function disconnect(pid) {
+// Provider token-revocation endpoints used on Disconnect (best effort):
+// the locally stored token is ALWAYS cleared, even when the provider's
+// revoke call cannot be reached.
+const REVOKE_URLS = {
+  youtube: 'https://oauth2.googleapis.com/revoke',
+  twitch: 'https://id.twitch.tv/oauth2/revoke'
+};
+
+async function disconnect(pid) {
   const tokens = loadEncryptedTokens();
+  const t = tokens[pid];
+  const revokeUrl = REVOKE_URLS[pid];
+  if (t && t.accessToken && revokeUrl) {
+    try {
+      const cfg = (loadOAuthConfig() || {})[pid] || {};
+      const body = new URLSearchParams({ token: t.accessToken });
+      if (pid === 'twitch' && cfg.clientId) body.set('client_id', cfg.clientId);
+      await fetch(revokeUrl, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
+    } catch (e) { /* offline or provider error — the local session is still cleared below */ }
+  }
   delete tokens[pid];
   saveEncryptedTokens(tokens);
   return { ok: true };
@@ -239,11 +257,14 @@ function startOAuthFlow(pid) {
     const server = http.createServer(async (req, res) => {
       try {
         const u = new URL(req.url, `http://127.0.0.1:${redirectPort}`);
-        if (u.pathname !== '/oauth/callback') { res.writeHead(404); res.end(); return; }
+        // Loopback callback: the canonical path is /oauth/callback (the
+        // redirect URI registered with the providers); /callback is
+        // accepted as an alias so either registered form completes.
+        if (u.pathname !== '/oauth/callback' && u.pathname !== '/callback') { res.writeHead(404); res.end(); return; }
         const authError = u.searchParams.get('error');
         if (authError) {
           res.writeHead(400, { 'Content-Type': 'text/html' });
-          res.end('<h2>Sign-in was not completed. You may close this window.</h2>');
+          res.end('<h2>Connection failed. Sign-in was not completed — you can close this tab and try Connect again in App Church.</h2>');
           server.close();
           resolve({ connected: false, reason: 'access_denied', message: `${prov.name} sign-in returned: ${authError}` });
           return;
@@ -252,7 +273,7 @@ function startOAuthFlow(pid) {
         const retState = u.searchParams.get('state');
         if (!code || retState !== state) {
           res.writeHead(400, { 'Content-Type': 'text/html' });
-          res.end('<h2>Sign-in cancelled or invalid state. You may close this window.</h2>');
+          res.end('<h2>Connection failed. Sign-in was cancelled or the response was invalid — you can close this tab and try Connect again in App Church.</h2>');
           server.close();
           resolve({ connected: false, reason: 'invalid_state' });
           return;
@@ -260,22 +281,44 @@ function startOAuthFlow(pid) {
         // Exchange the authorization code for real tokens. If the provider
         // refuses the exchange, nothing is stored and nothing is marked
         // connected — the failure is reported, not hidden.
-        const body = new URLSearchParams({
-          grant_type: 'authorization_code',
-          code,
-          redirect_uri: redirectUri,
-          client_id: cfg.clientId
-        });
-        if (prov.pkce) body.set('code_verifier', verifier);
-        if (cfg.clientSecret) body.set('client_secret', cfg.clientSecret);
         let td = null;
-        try {
-          const tr = await fetch(prov.tokenUrl, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
-          if (tr.ok) td = await tr.json();
-        } catch (e) {}
+        if (pid === 'tiktok') {
+          // TikTok Login Kit: JSON token endpoint keyed by client_key.
+          try {
+            const tr = await fetch(prov.tokenUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                client_key: cfg.clientId,
+                client_secret: cfg.clientSecret || '',
+                code,
+                grant_type: 'authorization_code',
+                redirect_uri: redirectUri
+              })
+            });
+            if (tr.ok) {
+              const j = await tr.json();
+              if (j && j.access_token) td = j;
+              else if (j && j.data && j.data.access_token) td = j.data;
+            }
+          } catch (e) {}
+        } else {
+          const body = new URLSearchParams({
+            grant_type: 'authorization_code',
+            code,
+            redirect_uri: redirectUri,
+            client_id: cfg.clientId
+          });
+          if (prov.pkce) body.set('code_verifier', verifier);
+          if (cfg.clientSecret) body.set('client_secret', cfg.clientSecret);
+          try {
+            const tr = await fetch(prov.tokenUrl, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
+            if (tr.ok) td = await tr.json();
+          } catch (e) {}
+        }
         if (!td || !td.access_token) {
           res.writeHead(502, { 'Content-Type': 'text/html' });
-          res.end(`<h2>${prov.name} token exchange failed. Return to App Church and try Connect again.</h2>`);
+          res.end(`<h2>Connection failed. ${prov.name} did not complete the sign-in — you can close this tab and try Connect again in App Church.</h2>`);
           server.close();
           resolve({ connected: false, reason: 'token_exchange_failed', message: `${prov.name} did not return an access token. Check the Client ID/Secret in config/oauth-config.json.` });
           return;
@@ -290,7 +333,7 @@ function startOAuthFlow(pid) {
         };
         saveEncryptedTokens(tokens);
         res.writeHead(200, { 'Content-Type': 'text/html' });
-        res.end(`<html><body style="background:#0d0d11;color:#fff;font-family:Segoe UI,sans-serif;text-align:center;padding:60px"><h2>✓ ${prov.name} Connected</h2><p>Return to <strong>App Church — Grace &amp; Mercy Haitian Baptist Church of Tampa</strong>. You can close this tab.</p></body></html>`);
+        res.end(`<!doctype html><html><head><meta charset="utf-8"><title>App Church — Connected</title></head><body style="background:#0d0d11;color:#fff;font-family:Segoe UI,Arial,sans-serif;text-align:center;padding:70px 20px"><h1 style="color:#7cc4ff">Connected! You can now go back to App Church.</h1><p>${prov.name} is now linked to <strong>App Church — Grace &amp; Mercy Haitian Baptist Church of Tampa</strong>. You can close this tab.</p></body></html>`);
         server.close();
         resolve({ connected: true, handle: tokens[pid].handle, mode: 'oauth-dpapi', ts: tokens[pid].ts });
       } catch (err) {
@@ -302,7 +345,8 @@ function startOAuthFlow(pid) {
     server.on('error', (err) => resolve({ connected: false, reason: 'loopback_error', message: err.message }));
     server.listen(redirectPort, '127.0.0.1', () => {
       const auth = new URL(prov.authUrl);
-      auth.searchParams.set('client_id', cfg.clientId);
+      // TikTok's authorize endpoint takes client_key instead of client_id.
+      auth.searchParams.set(pid === 'tiktok' ? 'client_key' : 'client_id', cfg.clientId);
       auth.searchParams.set('redirect_uri', redirectUri);
       auth.searchParams.set('response_type', 'code');
       auth.searchParams.set('scope', prov.scope);
