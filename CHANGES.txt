@@ -1,4 +1,77 @@
 ================================================================================
+APP CHURCH v2.0.2 - PROFESSIONAL DOVE EMBLEM + CONNECT ALWAYS OPENS BROWSER
+(owner's exact orders, 2026-12-24 18:13 EST)
+Grace & Mercy Haitian Baptist Church of Tampa
+================================================================================
+
+VERSION BUMP: 2.0.1 -> 2.0.2 (owner-ordered this round; NOT v3).
+desktop/package.json "version" is 2.0.2, so the NSIS artifactName template
+produces App-Church-Setup-v2.0.2.exe. The README versioned download link,
+the Pages landing page static fallback ("Latest version: v2.0.2"), the
+in-app status bar / settings version labels and GM_CONSTANTS.VERSION all
+track 2.0.2. The build workflow still derives the release tag from
+desktop/package.json (no hardcoded version anywhere). The stable alias
+link (releases/latest/download/App-Church-Setup.exe) is unchanged. Still
+ZERO app login / sign-up / billing screens; the streaming OAuth below is
+the church's own platform sign-in, explicitly ordered by the owner.
+
+1) NEW PROFESSIONAL DOVE EMBLEM
+   - The Grace & Mercy theme's emblem is now assets/grace-mercy-dove.png
+     (1024x1024, professional soaring dove in blue water tones on pure
+     black), rendered by SceneRenderer._drawIdleBranding on the main view
+     AND the output/front views (both load the same theme definition), in
+     place of the hand-drawn assets/grace-mercy-dove.svg drawing. The SVG
+     file stays in the repo as an unused fallback. The PNG also ships in
+     docs/assets/grace-mercy-dove.png so the docs/ copy of the app shows
+     it, and the whole assets/ folder is packaged via extraResources.
+   - v2.0.1 theme-clearing behavior is untouched: Grace & Mercy click
+     clears verse/text -> emblem scene; verse click -> verse; theme
+     click again -> clears again.
+
+2) CONNECT BUTTONS MUST OPEN THE BROWSER - FULL CHAIN AUDIT + FIX
+   Chain audit (renderer button -> startPlatformConnect -> preload
+   churchNative.oauthConnect -> ipcMain 'gm:oauth-connect' ->
+   oauth-manager -> shell.openExternal): every hop existed with matching
+   names/channels. THE BREAK: main routed Connect to oauth.startOAuthFlow,
+   whose placeholder preflight blocked EVERY platform (no real
+   config/oauth-config.json ships) and the renderer answered with the
+   informational setup modal - an internal dead end; the browser never
+   opened. That modal is exactly what the owner reported.
+   Fixes:
+   - desktop/oauth-manager.js: new startConnect(pid) dispatcher, now what
+     'gm:oauth-connect' calls. Configured platform -> the real OAuth flow
+     (official authorize URL via shell.openExternal, loopback callback,
+     success page still exactly "Connected! You can now go back to App
+     Church.", card toggles to Disconnect with the account name).
+     Unconfigured platform -> STILL opens the browser immediately, to the
+     platform's official developer/app-registration page (new
+     DEV_CONSOLE_URLS map: Google Cloud credentials console for YouTube,
+     developers.facebook.com/apps for Facebook + Instagram,
+     dev.twitch.tv/console/apps for Twitch, developers.tiktok.com for
+     TikTok), and resolves reason 'setup_needed' with the guidance text
+     "Browser opened: create the free app ID there, paste it here once."
+   - New saveClientId(pid, clientId) in oauth-manager: writes the ID into
+     the app's own config store (userData/oauth-config.json, merged over
+     any existing config; loadOAuthConfig now merges sources per platform
+     with the saved store winning). Placeholder-looking IDs are refused.
+     Exposed via ipcMain 'gm:oauth-save-client-id' and preload
+     churchNative.oauthSaveClientId.
+   - Renderer: the setup-needed result no longer opens the old modal.
+     The platform card expands an inline setup panel with the guidance
+     text, a Client ID text field and a Save button (NOT a stream key /
+     channel field, NOT config-file editing). Save calls
+     native.oauthSaveClientId; on success the panel closes and Connect
+     runs the real OAuth flow. Any Connect failure (provider error,
+     bridge error, incomplete sign-in) is written into the card's status
+     line (platformNotice) as well as a toast - no silent dead ends.
+     The modal remains only as the plain-browser (non-installed) note.
+   - Honesty rule kept: no Client IDs invented; Connect -> Disconnect
+     toggle happens ONLY on a real OAuth callback success.
+   - GO LIVE re-verified: GM_CORE.goLivePlan still targets every READY
+     platform in one multistream call; manual-only platforms are notes,
+     never blockers; zero-ready refusal stays generic.
+
+================================================================================
 APP CHURCH v2.0.1 - GRACE & MERCY SCREEN CLEARING, BROWSER OAUTH SIGN-IN,
 MULTI-PLATFORM GO LIVE ROUND
 (owner's exact orders, 2026-12-24 17:12 EST)

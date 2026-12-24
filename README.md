@@ -6,7 +6,7 @@
 
 That link **always downloads the newest version** of the App Church Windows installer (`App-Church-Setup.exe`) — no GitHub browsing needed.
 
-- Prefer the exact v2.0.1 file? Direct link: [App-Church-Setup-v2.0.1.exe](https://github.com/dodavagame-bot/app-church/releases/download/v2.0.1/App-Church-Setup-v2.0.1.exe)
+- Prefer the exact v2.0.2 file? Direct link: [App-Church-Setup-v2.0.2.exe](https://github.com/dodavagame-bot/app-church/releases/download/v2.0.2/App-Church-Setup-v2.0.2.exe)
 - Download page: **https://dodavagame-bot.github.io/app-church/**
 
 ---
@@ -42,7 +42,7 @@ App Church is a free, offline-first Windows 11 app for running church services: 
 
 ## Quick Launch (from the source zip, developer/portable)
 
-The installer above is the recommended way to run App Church. From the extracted **`App-Church-v2.0.1.zip`** instead:
+The installer above is the recommended way to run App Church. From the extracted **`App-Church-v2.0.2.zip`** instead:
 
 1. Extract the zip into any folder (e.g., `Documents\AppChurch\`).
 2. Double-click **`Launch App Church.cmd`** — it starts the Electron app only (the packaged `app church.exe` if present, otherwise the Electron project in `desktop\`). If no Electron runtime exists yet, it prints the exact build commands instead of opening a browser.
@@ -60,7 +60,7 @@ npm install
 npm run dist:win
 ```
 
-Output: **`desktop\dist\App-Church-Setup-v2.0.1.exe`** (NSIS installer), plus `latest.yml` and the `.exe.blockmap` used by the in-app auto-updater. Optional: `winget install Gyan.FFmpeg` for native multi-platform RTMP push.
+Output: **`desktop\dist\App-Church-Setup-v2.0.2.exe`** (NSIS installer), plus `latest.yml` and the `.exe.blockmap` used by the in-app auto-updater. Optional: `winget install Gyan.FFmpeg` for native multi-platform RTMP push.
 
 Every push to `main` that touches `desktop/**` also triggers the **Build Windows Installer** GitHub Actions workflow (`.github/workflows/build-windows.yml`), which builds on `windows-latest` and attaches the versioned installer, a stable **`App-Church-Setup.exe`** alias, `latest.yml`, and the blockmap to the GitHub release — so the download links at the top of this README always serve the newest build.
 
