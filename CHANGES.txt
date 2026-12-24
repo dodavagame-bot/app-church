@@ -1,4 +1,249 @@
 ================================================================================
+APP CHURCH v2.0.0 - SEO + GITHUB PAGES + STABLE DOWNLOAD ALIAS ROUND
+(owner's exact orders, 2026-12-24 15:41 EST)
+Grace & Mercy Haitian Baptist Church of Tampa
+================================================================================
+
+Version stays pinned at 2.0.0. Zero user login / sign-up / billing screens
+(unchanged; the no-auth audit still passes — firebase / auth-gate /
+"SETUP NEEDED" = 0 hits in shipped code). NSIS installer config untouched
+(appId com.appchurch.desktop, productName "App Church", artifactName
+App-Church-Setup-v${version}.exe, oneClick false, Desktop + Start Menu
+shortcuts, per-user install, output desktop/dist). The auto-updater round's
+changes are untouched: desktop/package.json publish config, desktop/main.js
+electron-updater wiring, preload bridge, the in-app "Check for Updates" UI,
+and the workflow's latest.yml / blockmap steps all remain exactly as built.
+
+GOAL: one stable, one-click public download link that always serves the
+newest installer, a search-friendly README, and a clean GitHub Pages
+download page for "App Church Dodava".
+
+1. STABLE INSTALLER ALIAS (`.github/workflows/build-windows.yml`)
+   - New step after the build-verify step: finds the versioned installer by
+     pattern (`desktop/dist/App-Church-Setup-v*.exe` — no hardcoded version,
+     so it survives version bumps) and `Copy-Item`s it to
+     `desktop/dist/App-Church-Setup.exe`.
+   - The alias is included in the actions/upload-artifact path list AND in
+     the `gh release upload v2.0.0 ... --clobber` asset list, alongside the
+     versioned installer, latest.yml and the .exe.blockmap.
+   - Stable public URL (always the newest release's installer):
+       https://github.com/dodavagame-bot/app-church/releases/latest/download/App-Church-Setup.exe
+   - The alias is deliberately NOT referenced in latest.yml and the
+     electron-builder artifactName stays versioned
+     (App-Church-Setup-v${version}.exe) — electron-updater keeps using the
+     versioned file + latest.yml exactly as before.
+   - Workflow YAML re-validated (PyYAML parse OK).
+
+2. README.md — SEO REWRITE OF THE TOP (technical sections kept below,
+   cleaned)
+   - H1 is now "# App Church Dodava".
+   - Directly under the title: a "Download for Windows" shields.io badge and
+     a bold "Download Latest Windows Installer" section linking the stable
+     alias URL above, with a note that it always fetches the newest version,
+     plus the direct versioned v2.0.0 link
+     (releases/download/v2.0.0/App-Church-Setup-v2.0.0.exe) and the Pages
+     download page URL.
+   - One-line description "App Church Dodava — Free church presentation
+     software for Windows 11." + short honest summary: bilingual LSG 1910 +
+     KJV Bible (31,216 verses, offline), 1,375-song hymnal with lyric
+     search, mirrored live TV outputs, multistream — built for Grace and
+     Mercy Haitian Baptist Church of Tampa, free for any church.
+   - Short Install steps (download → run → SmartScreen "More info → Run
+     anyway" → shortcuts/Installed apps → built-in Check for Updates) and a
+     brief feature list. No hype, no fake download counts or stars.
+   - Cleaned stale sections: removed the retired `app-church.zip`
+     latest-download claim, the obsolete v1.0.0 first-time git-setup block
+     (and the personal local path/email it contained), and the old
+     tag-driven release instructions; replaced with the current
+     build-windows.yml Actions pipeline + auto-updater description. Folder
+     structure updated (docs/ now lists index.html, robots.txt, sitemap.xml;
+     assets/ lists grace-mercy-dove.svg).
+
+3. GITHUB PAGES LANDING PAGE (`docs/index.html`) — REPLACED
+   - Was the old church-styled page whose download button pointed at the
+     retired app-church.zip asset. Now a clean standalone download page
+     (inline CSS/JS only, no external dependencies), burgundy/gold on dark,
+     Grace & Mercy logo, titled for the app download (not a church
+     homepage clone). `docs/app church.html` (the web UI copy) is untouched.
+   - <title>App Church Dodava - Download</title>
+   - <meta name="description" content="App Church Dodava — free church
+     presentation software for Windows 11. Bilingual French/English Bible,
+     hymn library with lyric search, live TV outputs and multistream for
+     churches. Download the latest Windows installer free.">
+   - Open Graph: og:title "App Church Dodava - Download", og:description,
+     og:type "website", og:url https://dodavagame-bot.github.io/app-church/,
+     og:image https://dodavagame-bot.github.io/app-church/assets/logo-circle.png
+   - BIG "Download for Windows" button → the stable alias URL (instant
+     installer download, no GitHub page visit).
+   - Version line auto-fills from
+     https://api.github.com/repos/dodavagame-bot/app-church/releases/latest
+     (displays tag_name); static fallback text "Latest version: v2.0.0"
+     stays if the fetch fails.
+   - Secondary link "View all releases on GitHub", four feature bullets,
+     and a How to Install card (incl. the SmartScreen "More info → Run
+     anyway" step and the in-app Check for Updates note).
+
+4. SEO FILES (NEW, under docs/ so they publish with the Pages site)
+   - docs/robots.txt — "User-agent: * / Allow: /" +
+     "Sitemap: https://dodavagame-bot.github.io/app-church/sitemap.xml".
+   - docs/sitemap.xml — valid sitemap, single root URL
+     https://dodavagame-bot.github.io/app-church/ (changefreq monthly,
+     priority 1.0).
+
+5. OWNER-SIDE STEPS THAT REMAIN (outside this build tree — done on GitHub
+   by the parent/owner, unchanged by this round): repository visibility
+   Public, Releases enabled, repo About description
+   "App Church Dodava — Free church presentation software for Windows 11."
+   and topics (app-church-dodava, app-church, church-presentation,
+   bible-app, windows-11, dodava), and GitHub Pages enabled with the
+   docs-based site (the existing pages.yml workflow already deploys docs/).
+
+TESTS: tests/run-all-tests.js gained section "4h) SEO, Pages Landing Page
+& Stable Download Alias" (5 tests): README H1 + alias URL at the top +
+versioned link + no retired app-church.zip link; landing-page title/meta/
+OG/standalone checks; alias download href + releases/latest fetch +
+fallback + SmartScreen note; robots.txt/sitemap.xml URLs; workflow alias
+copy/upload + latest.yml intact + artifactName still versioned.
+Full suite on the build tree AND on a fresh extraction of the repackaged
+zip: Node suite 48/48 (was 43/43, +5), jsdom no-auth main 14/14, output
+view 7/7, songs 14/14, features 28/28 — all passing, extraction diff-clean.
+
+FILES CHANGED/ADDED THIS ROUND (repo-relative):
+  README.md (rewritten top), docs/index.html (replaced),
+  docs/robots.txt (NEW), docs/sitemap.xml (NEW),
+  .github/workflows/build-windows.yml (alias step + uploads),
+  tests/run-all-tests.js (section 4h), CHANGES.txt (this section).
+
+================================================================================
+APP CHURCH v2.0.0 - AUTO-UPDATER ROUND: IN-APP "CHECK FOR UPDATES",
+GITHUB RELEASES AUTO-UPDATE FLOW, PIPELINE UPDATER METADATA
+(owner's exact orders, 2026-12-24 15:37 EST)
+Grace & Mercy Haitian Baptist Church of Tampa
+================================================================================
+
+Version stays pinned at 2.0.0. Zero user login / sign-up / billing screens
+(unchanged; the no-auth audit still passes). NSIS installer config untouched
+(appId com.appchurch.desktop, productName "App Church", artifactName
+App-Church-Setup-v${version}.exe, oneClick false, Desktop + Start Menu
+shortcuts, per-user install, output desktop/dist — so the app keeps its
+Settings > Apps > Installed apps registration).
+
+1. UPDATER FRAMEWORK (desktop/main.js + desktop/preload.js + package.json)
+   - Framework: electron-updater (new production dependency
+     "electron-updater": "^6.3.9" in desktop/package.json) using its
+     autoUpdater with the GitHub provider. desktop/package.json gained:
+       "publish": [{ "provider": "github", "owner": "dodavagame-bot",
+                     "repo": "app-church" }]
+     electron-builder uses this to (a) embed app-update.yml in the installed
+     app so it knows where to check, and (b) emit latest.yml next to the
+     installer at build time.
+   - Version check: the installed app fetches the latest GitHub release's
+     latest.yml and electron-updater compares its version against the
+     running app version (semver). Newer -> "update-available"; same/older
+     -> "up-to-date".
+   - Integrity: downloads are verified by electron-updater against the
+     SHA-512 checksum recorded for the installer inside latest.yml before
+     the update is offered for install.
+   - The UI drives everything: autoDownload = false and
+     autoInstallOnAppQuit = false in main.js. Nothing downloads or installs
+     until the user clicks.
+   - IPC bridge (same gm:* pattern as the rest of the app):
+       Renderer -> Main (invoke): gm:get-version, gm:update-state,
+         gm:update-check, gm:update-download, gm:update-install
+       Main -> Renderer (event):  gm:update-status with the full state
+         object { state, version, newVersion, percent, transferred, total,
+         releaseNotes, kind, message }
+       States: checking / available / up-to-date / downloading (live %,
+       bytes) / downloaded (ready to install) / error / unsupported.
+       Preload exposes churchNative.getAppVersion / checkForUpdates /
+       downloadUpdate / installUpdate / getUpdateState / onUpdateStatus.
+   - Install: gm:update-install stops any running streams, then calls
+     autoUpdater.quitAndInstall(false, true) — App Church closes cleanly,
+     the downloaded NSIS installer runs as a GUIDED install (not silent),
+     and the updated build relaunches automatically afterwards
+     (isForceRunAfter = true). No manual trip to GitHub is ever needed.
+   - Honest error handling (updaterErrorInfo in main.js) — every failure
+     reaches the UI as a clear message, never a silent failure or crash:
+       offline / no network  -> "Update check failed — you appear to be
+         offline. Connect this PC to the internet, then tap Retry."
+       GitHub 403 / 429      -> "GitHub is rate-limiting update checks
+         right now (too many requests). Please wait a few minutes, then
+         tap Retry."
+       no published release  -> "No published release was found on GitHub
+         yet, so there is nothing to update to. Please try again later."
+       not installed         -> "Automatic updates are available in the
+         installed app. This copy is running unpacked (portable/dev), so
+         please install App Church with App-Church-Setup-v2.0.0.exe to
+         enable one-click updates."
+     The not-installed case is detected two ways: app.isPackaged is false
+     (portable zip / dev run), or electron-updater reports the missing
+     resources/app-update.yml (an install built before the publish config
+     existed). Checks are always safe to run — they resolve with that
+     fallback message instead of throwing.
+
+2. UPDATE UI (app church.html + docs/app church.html, byte-identical)
+   - Status bar (bottom of the main window): "App Church v2.0.0" version
+     label, a gold "Check for Updates" button (#btn-check-updates), and a
+     status line (#update-status). The live version is refreshed from the
+     main process (gm:get-version) when running in Electron.
+   - Settings (Info) modal: a "Software Updates" card with the installed
+     version (#settings-version), a second "Check for Updates" button
+     (#btn-check-updates-settings) and its own status line
+     (#settings-update-status). Both buttons drive the same state machine
+     and stay in sync via gm:update-status events.
+   - Button states: Check for Updates -> Checking… (disabled) ->
+     "You're on the latest version" / Download Update -> Downloading… NN%
+     (disabled, live progress in the status line) -> Restart & Install.
+     On error the button becomes Retry and the status line shows the exact
+     reason (offline vs rate-limited vs no-release vs not-installed).
+   - In a plain browser (no Electron bridge — e.g. the docs/ web copy) the
+     button still exists and responds: it shows "Update checks run in the
+     installed Windows app (not in this browser view)." plus a toast.
+
+3. BUILD PIPELINE (.github/workflows/build-windows.yml)
+   - The verify step now also requires desktop/dist/latest.yml and fails
+     the job with a clear message if electron-builder did not emit it (the
+     in-app updater depends on it); it also lists any *.exe.blockmap.
+   - The workflow artifact now includes the exe + latest.yml +
+     *.exe.blockmap.
+   - The release step attaches ALL THREE to Release v2.0.0 with
+     gh release upload --clobber: App-Church-Setup-v2.0.0.exe, latest.yml,
+     and App-Church-Setup-v2.0.0.exe.blockmap (differential-update blockmap).
+
+4. BIBLE PREV / NEXT — REGRESSION CHECK (implemented in the previous round)
+   - Verified unchanged and passing: GM_CORE.bibleStepChapter still steps
+     sequentially through the bundled canon (Psalm 23 -> 24 -> 25 -> 26,
+     book-boundary crossings both directions, end stops at Genesis 1 /
+     Revelation 22, single-chapter books), and stepSlide still branches to
+     chapter stepping only in Bible mode. The suite's chapter-stepping
+     tests (section 4f) and the features smoke (live Psaumes 23 -> 24 ->
+     25 -> 24 stepping, Malachie 4 -> Matthieu 1 crossing, Genesis 1 Prev
+     disabled) all pass. No code change was needed.
+
+5. HONEST NOTE — WHEN UPDATES ACTUALLY FLOW
+   - On v2.0.0 the check correctly reports "You're on the latest version":
+     there is no newer release yet. One-click updates start flowing as
+     soon as a FUTURE release with a higher version (e.g. v2.0.1) is
+     published carrying its own latest.yml + installer, which the same
+     publish config and pipeline produce. Installs made from THIS build
+     onward carry the updater; the previously shipped v2.0.0 installer
+     (built before the publish config existed) does not, so those PCs
+     should install this build's App-Church-Setup-v2.0.0.exe once to gain
+     the updater.
+
+Tests: suite 43/43 (new section 4g: updater config, main-process wiring,
+error mapping, UI presence in both HTML copies, pipeline metadata) +
+jsdom smokes main 14/14, output view 7/7, songs 14/14, features 28/28 —
+on the build tree and on a fresh extraction of the repackaged zip.
+
+Files changed/added this round: desktop/package.json (electron-updater
+dependency + publish config), desktop/main.js (updater wiring + IPC),
+desktop/preload.js (updater bridge), app church.html + docs/app church.html
+(status-bar + settings update UI), .github/workflows/build-windows.yml
+(latest.yml + blockmap verify/upload/attach), tests/run-all-tests.js
+(section 4g), CHANGES.txt.
+
+================================================================================
 APP CHURCH v2.0.0 - FEATURE ROUND: BIBLE CHAPTER TRANSPORT, PLATFORM
 CONNECT / GO LIVE, GRACE & MERCY THEME + CUSTOM BACKGROUNDS
 (owner's exact orders, 2026-12-24 14:23 EST)
