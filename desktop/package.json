@@ -7,17 +7,17 @@
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "dist:win": "electron-builder --win nsis portable"
+    "dist:win": "electron-builder --win nsis"
   },
   "devDependencies": {
     "electron": "^35.0.0",
     "electron-builder": "^25.1.8"
   },
   "build": {
-    "appId": "org.graceandmercy.tampa.appchurch",
-    "productName": "app church",
+    "appId": "com.appchurch.desktop",
+    "productName": "App Church",
     "directories": {
-      "output": "../dist"
+      "output": "dist"
     },
     "files": [
       "main.js",
@@ -35,22 +35,54 @@
       {
         "from": "../config",
         "to": "config"
+      },
+      {
+        "from": "../bibles",
+        "to": "bibles"
+      },
+      {
+        "from": "../songs",
+        "to": "songs"
       }
     ],
     "win": {
       "icon": "../assets/app-church.ico",
-      "artifactName": "app church.${ext}",
+      "artifactName": "App-Church-Setup-v${version}.exe",
       "target": [
-        "nsis",
-        "portable"
+        "nsis"
       ]
     },
     "nsis": {
       "oneClick": false,
+      "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "installerIcon": "../assets/app-church.ico",
       "uninstallerIcon": "../assets/app-church.ico",
-      "shortcutName": "App Church — Grace & Mercy"
-    }
+      "shortcutName": "App Church",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "extraResources": [
+      {
+        "from": "../app church.html",
+        "to": "app church.html"
+      },
+      {
+        "from": "../bibles",
+        "to": "bibles"
+      },
+      {
+        "from": "../songs",
+        "to": "songs"
+      },
+      {
+        "from": "../assets",
+        "to": "assets"
+      },
+      {
+        "from": "../config",
+        "to": "config"
+      }
+    ]
   }
 }

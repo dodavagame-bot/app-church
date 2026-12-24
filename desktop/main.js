@@ -8,9 +8,44 @@ const oauth = require('./oauth-manager');
 // Bind official Windows 11 taskbar identity
 app.setAppUserModelId('org.graceandmercy.tampa.appchurch');
 
-const HTML_FILE = fs.existsSync(path.join(__dirname, 'app church.html'))
-  ? path.join(__dirname, 'app church.html')
-  : path.join(__dirname, '..', 'app church.html');
+// --- FIX (v2.0.0 black-screen): robust HTML resolution ---------------------
+// The v2.0.0 release build shipped an app.asar WITHOUT "app church.html",
+// and the old two-candidate lookup (asar dir, then one level up = resources/)
+// never matched any file in the installed layout, so loadFile() failed with
+// ERR_FILE_NOT_FOUND and the frameless window rendered its near-black
+// backgroundColor forever. We now probe every real install layout, in order:
+//   1. resources/            (electron-builder extraResources copy)
+//   2. beside main.js        (inside app.asar, if packaged there)
+//   3. one level up          (repo layout: desktop/ -> project root)
+//   4. beside the executable (loose-file layout shipped in the release zip)
+const HTML_CANDIDATES = [
+  path.join(process.resourcesPath || __dirname, 'app church.html'),
+  path.join(__dirname, 'app church.html'),
+  path.join(__dirname, '..', 'app church.html'),
+  path.join(path.dirname(process.execPath), 'app church.html'),
+  path.join(process.cwd(), 'app church.html')
+];
+const HTML_FILE = HTML_CANDIDATES.find(c => { try { return fs.existsSync(c); } catch (e) { return false; } })
+  || HTML_CANDIDATES[0];
+
+function loadAppHtml(win, search) {
+  const opts = search ? { search } : undefined;
+  const fail = (err) => {
+    console.error('[AppChurch] Failed to load UI:', err && err.message ? err.message : err);
+    console.error('[AppChurch] Tried:', HTML_CANDIDATES.join(' | '));
+    const tried = HTML_CANDIDATES.map(c => '<li>' + c.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</li>').join('');
+    win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(
+      '<!doctype html><html><body style="background:#111116;color:#f3e9d2;font-family:Segoe UI,Arial,sans-serif;padding:40px;">' +
+      '<h1 style="color:#e6b86a;">App Church could not find its interface file</h1>' +
+      '<p>The file <b>app church.html</b> was not found, so the app cannot start. ' +
+      'Please re-extract the full App-Church zip (keep all files together in one folder) and launch again.</p>' +
+      '<p>Searched these locations:</p><ul>' + tried + '</ul></body></html>'));
+  };
+  win.webContents.once('did-fail-load', (_e, code, desc, url, isMainFrame) => {
+    if (isMainFrame && code !== -3) fail(new Error(desc + ' (' + code + ') ' + url));
+  });
+  win.loadFile(HTML_FILE, opts).catch(fail);
+}
 
 const ICON_FILE = fs.existsSync(path.join(__dirname, 'assets', 'app-church.ico'))
   ? path.join(__dirname, 'assets', 'app-church.ico')
@@ -40,7 +75,7 @@ function createMainWindow() {
       backgroundThrottling: false
     }
   });
-  mainWin.loadFile(HTML_FILE);
+  loadAppHtml(mainWin);
   mainWin.on('closed', () => {
     stopAllStreams();
     for (const w of outputWins.values()) { if (!w.isDestroyed()) w.close(); }
@@ -78,7 +113,7 @@ function openOutputOnDisplay(role) {
       backgroundThrottling: false
     }
   });
-  win.loadFile(HTML_FILE, { search: `view=${encodeURIComponent(role)}` });
+  loadAppHtml(win, `view=${encodeURIComponent(role)}`);
   win.on('closed', () => outputWins.delete(role));
   outputWins.set(role, win);
   return { ok: true, displayCount: displays.length };
