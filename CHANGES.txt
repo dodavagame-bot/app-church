@@ -1,4 +1,131 @@
 ================================================================================
+APP CHURCH v2.0.0 - FEATURE ROUND: BIBLE CHAPTER TRANSPORT, PLATFORM
+CONNECT / GO LIVE, GRACE & MERCY THEME + CUSTOM BACKGROUNDS
+(owner's exact orders, 2026-12-24 14:23 EST)
+Grace & Mercy Haitian Baptist Church of Tampa
+================================================================================
+
+Version stays 2.0.0. Zero user login / sign-up / billing screens (unchanged;
+the no-auth audit still passes — the platform OAuth below is the pre-existing
+v1 streaming-account connect feature, NOT app user accounts). NSIS installer
+config untouched (appId com.appchurch.desktop, productName "App Church",
+artifactName App-Church-Setup-v${version}.exe, oneClick false, Desktop +
+Start Menu shortcuts, output desktop/dist).
+
+1. BIBLE PREV / NEXT CHAPTER NAVIGATION
+   - New core helper GM_CORE.bibleStepChapter(book, chapter, delta): steps
+     sequentially through the bundled canonical order (BIBLE_BOOKS_66,
+     chapter counts taken from the data), crossing book boundaries in both
+     directions (Genesis 50 -> Exodus 1, Malachi 4 -> Matthew 1, and back),
+     handling single-chapter books (Obadiah, Philemon, Jude...), and
+     returning null at the ends (before Genesis 1 / after Revelation 22).
+   - The transport Prev/Next buttons (and the arrow keys, which call the
+     same stepSlide) now branch: in Bible mode (a Bible chapter shown from
+     the Bible browser is the current deck) they step chapters instead of
+     slides. Stepping selects the new book/chapter in the Bible browser
+     (testament filter follows), displays its first verse, and — when that
+     Bible content is on air — takes it live to the Live Preview and the
+     mirrored outputs, exactly like a verse click. If the chapter was only
+     staged in preview, only the preview advances.
+   - At Genesis 1 the Prev button disables; at Revelation 22 Next disables
+     (and stepping there is a no-op with an explanatory toast).
+   - Opening a song or a search-result deck leaves Bible mode, so
+     queue/slide transport behaves exactly as before.
+
+2. PLATFORM CONNECT + GO LIVE (YouTube, Facebook, Twitch, Instagram, TikTok)
+   What works end-to-end in code now:
+   - Connect starts a CLEAN sign-in: desktop/oauth-manager.js builds the
+     provider's OAuth authorization URL (client_id, loopback redirect,
+     scopes, PKCE S256 for Google/Twitch) and opens it in the system
+     browser. It never assumes an existing signed-in session — the old
+     fallback that opened the provider's studio/producer page when no
+     Client ID existed is GONE from the flow.
+   - The loopback callback (http://127.0.0.1:48123/oauth/callback) is
+     handled in full: state check, provider error (access denied) handling,
+     authorization-code exchange, and — new — the token exchange is now
+     honest: if the provider returns no access token, NOTHING is stored
+     and the platform is NOT marked connected (previously a bare code was
+     stored and reported as connected).
+   - On success the account/channel name is fetched from the provider
+     (YouTube channels.list mine, Facebook /me, Twitch /helix/users) and
+     shown in the Platforms list ("Connected - <handle>"); tokens stay in
+     the existing Windows DPAPI (safeStorage) encrypted store.
+   - Placeholder/missing Client IDs are detected (empty, "YOUR_...",
+     "placeholder", etc.): Connect stops BEFORE opening any page and the
+     UI shows a clear "Setup needed — add the church Client ID" state —
+     in the platform row, in a modal with the exact instructions, and with
+     the manual "mark connected" action hidden so a connection can never
+     be faked. getOAuthStatus now reports setupNeeded per platform, so the
+     state is visible even before clicking Connect.
+   - GO LIVE now checks every connected platform with
+     GM_CORE.platformReadiness and streams ONLY to 'ready' platforms
+     (connected with a real OAuth token on a push-capable platform),
+     passing each platform its own default RTMP ingest URL to the native
+     multistream. The Multistream card shows an honest per-platform status
+     (READY / NEEDS SETUP / LIVE PRODUCER / NOT CONNECTED): platforms
+     linked without an OAuth token are 'needs-setup', and Instagram/TikTok
+     are 'manual-only' because their Live ingest runs through the
+     provider's own Live Producer. If nothing is ready, GO LIVE refuses
+     and explains why instead of faking a live state.
+   What still needs the church's real Client IDs (NOT invented here):
+   - Real end-to-end OAuth sign-in and API-driven streaming require the
+     church's own Developer Client IDs/Secrets in
+     config/oauth-config.json (copy config/oauth-config.example.json):
+     a Google Cloud Desktop OAuth client (YouTube), a Meta App ID
+     (Facebook), a Twitch app (Twitch). Until those exist, every platform
+     correctly reports the setup-needed state.
+   - Platform-side live eligibility (e.g. YouTube's first-time live
+     enablement, Meta Live Video permission review, TikTok LIVE approval)
+     is granted by each platform to the church's accounts; the app
+     surfaces it as per-platform status but cannot grant it.
+
+3. CUSTOM CHURCH THEME + BACKGROUND IMPORT
+   - New built-in theme "Grace & Mercy" (id grace-mercy): PURE BLACK
+     background (#000000 top/mid/bottom), the new emblem asset
+     assets/grace-mercy-dove.svg — a water-textured blue dove (blue water
+     gradients, wave lines and ripples; NO orange anywhere) — drawn
+     centered on the branding scene, with clean branding text
+     "Grace & Mercy" / "Haitian Baptist Church" (theme brandTitle/brandSub,
+     used by the idle branding renderer). The SceneRenderer now supports
+     per-theme emblems (_emblemFor) and brand text, so the theme applies
+     identically to the main view and the output/front views.
+   - Themes panel: new "+ Add Background Image" button + image file
+     picker. The chosen image is stored in the GM_DB media store (the
+     same IndexedDB store as the app's other media; data-URL fallback on
+     the theme record when IndexedDB is unavailable) and appears in the
+     theme grid as a selectable custom background theme: selecting it
+     pushes the image to the preview/program renderers and into
+     liveState.backdropId so the mirrored TVs show it too. Each custom
+     background card has a remove (x) control that deletes the theme and
+     its stored image. Custom backgrounds persist across restarts via the
+     existing customThemes store. Built-in themes cannot be removed.
+
+4. TESTS: node suite 38/38 (was 29; +9: Bible stepping within a book,
+   boundary crossings both ways incl. OT->NT, end stops + single-chapter
+   books + a full 1,189-chapter canon walk, transport wiring, Grace &
+   Mercy theme/emblem/no-orange, background import wiring, platform
+   readiness states, OAuth placeholder -> setup_needed, connect UI
+   states). jsdom smokes: main 14/14, output view 7/7, songs 14/14, and a
+   NEW features smoke 28/28 (mocked native bridge: connected-handle
+   rendering, setup-needed modal with fake-connect hidden, mocked OAuth
+   connect, readiness list, live chapter stepping Psaumes 23->24->25->24,
+   Malachie 4 -> Matthieu 1 boundary, Genesis 1 Prev disabled, theme
+   selection, background add/select/remove) — all on the build tree AND
+   on a fresh extraction of the repackaged zip.
+
+Files changed/added this round:
+  app church.html (core helpers + theme + renderer emblem + studio wiring)
+  docs/app church.html (byte-identical copy)
+  assets/grace-mercy-dove.svg (NEW)
+  docs/assets/grace-mercy-dove.svg (NEW, copy for the docs/Pages copy)
+  desktop/oauth-manager.js (clean connect flow, honest exchange, profile
+    names, placeholder detection, setup_needed status)
+  tests/run-all-tests.js (+9 tests, section 4f)
+  CHANGES.txt (this section)
+
+================================================================================
+
+================================================================================
 APP CHURCH v2.0.0 - FINAL CONFIG: appId com.appchurch.desktop + GITHUB ACTIONS
 WINDOWS BUILD (owner's exact orders, 2026-12-24 11:20 EST)
 Grace & Mercy Haitian Baptist Church of Tampa
