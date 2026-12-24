@@ -98,7 +98,7 @@
     </p>
 
     <div class="download-area">
-      <a class="btn-download" id="download-btn" href="https://github.com/dodavagame-bot/app-church/releases/latest/download/App-Church-Setup.exe">
+      <a class="btn-download" id="download-btn" href="https://github.com/dodavagame-bot/app-church/releases/latest">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M12 16l-5-5h3V4h4v7h3l-5 5zm-7 4v-2h14v2H5z"/>
         </svg>
@@ -106,6 +106,10 @@
       </a>
       <div class="meta-line">
         Free · Windows 11 (64-bit) · The button always downloads the newest installer directly — no GitHub page to browse.
+      </div>
+      <div class="meta-line" id="download-note" hidden>
+        Direct download could not be verified just now — the button uses the standard installer link, or
+        <a href="https://github.com/dodavagame-bot/app-church/releases/latest" style="color:#c9a25e;">See all releases on GitHub</a>.
       </div>
 
       <div class="secondary-links">
@@ -139,16 +143,60 @@
 
   <script>
     (function () {
-      var el = document.getElementById('latest-version');
-      fetch('https://api.github.com/repos/dodavagame-bot/app-church/releases/latest', { headers: { 'Accept': 'application/vnd.github+json' } })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (rel) {
-          if (!rel || !rel.tag_name) return;
-          el.textContent = 'Latest version: ' + rel.tag_name;
+      var API_URL = 'https://api.github.com/repos/dodavagame-bot/app-church/releases/latest';
+      var RELEASES_LATEST_PAGE = 'https://github.com/dodavagame-bot/app-church/releases/latest';
+      var ALIAS_URL = 'https://github.com/dodavagame-bot/app-church/releases/latest/download/App-Church-Setup.exe';
+      var btn = document.getElementById('download-btn');
+      var verEl = document.getElementById('latest-version');
+      var note = document.getElementById('download-note');
+
+      // Asset preference: (a) the versioned installer App-Church-Setup-v*.exe,
+      // (b) the stable alias App-Church-Setup.exe, (c) any other .exe asset.
+      // Names ending in .blockmap / .zip never match the .exe checks below.
+      function pickInstallerAsset(assets) {
+        var i, a;
+        if (!assets || !assets.length) return null;
+        for (i = 0; i < assets.length; i++) {
+          a = assets[i];
+          if (/^App-Church-Setup-v.*\.exe$/.test(a.name)) return a;
+        }
+        for (i = 0; i < assets.length; i++) {
+          a = assets[i];
+          if (a.name === 'App-Church-Setup.exe') return a;
+        }
+        for (i = 0; i < assets.length; i++) {
+          a = assets[i];
+          if (/\.exe$/.test(a.name)) return a;
+        }
+        return null;
+      }
+
+      // Fallback chain: if the API fails / is rate-limited / has no .exe asset,
+      // the button falls back to the stable alias URL and the note under the
+      // button links to the latest-release page, so the user never hits a 404.
+      function applyFallback() {
+        if (btn) btn.href = ALIAS_URL;
+        if (note) note.hidden = false;
+      }
+
+      // The button's initial href is RELEASES_LATEST_PAGE (set in the HTML), so
+      // with no JS — or while this fetch is still running — it can never 404.
+      fetch(API_URL, { headers: { 'Accept': 'application/vnd.github+json' } })
+        .then(function (r) {
+          if (!r.ok) throw new Error('GitHub API HTTP ' + r.status);
+          return r.json();
         })
-        .catch(function () {
-          // Graceful fallback: the static "Latest version: v2.0.0" text stays.
-        });
+        .then(function (rel) {
+          var asset = rel ? pickInstallerAsset(rel.assets) : null;
+          if (!asset || !asset.browser_download_url) { applyFallback(); return; }
+          if (btn) btn.href = asset.browser_download_url;
+          if (verEl && rel.tag_name) {
+            var txt = 'Latest version: ' + rel.tag_name;
+            if (asset.size) txt += ' • ' + (asset.size / 1048576).toFixed(1) + ' MB';
+            verEl.textContent = txt;
+          }
+        })
+        .catch(applyFallback);
     })();
   </script>
 </body>
