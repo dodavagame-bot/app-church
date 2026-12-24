@@ -339,7 +339,7 @@ test('Songs wiring: dataset script tag, bundled merge, builder ships songs/', ()
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop', 'package.json'), 'utf8'));
   const froms = [...pkg.build.files, ...pkg.build.extraResources].filter(e => typeof e === 'object').map(e => e.from);
   assert(froms.filter(f => f === '../songs').length === 2, 'Builder must ship ../songs in files + extraResources');
-  assert.strictEqual(pkg.version, '2.0.0', 'Version must stay 2.0.0');
+  assert.strictEqual(pkg.version, '2.0.1', 'Version must be 2.0.1 (owner-ordered bump 2026-12-24)');
 });
 
 console.log('\n4e) Real Electron App — No Edge/Browser Launcher Audit (owner order 2026-12-24)');
@@ -373,15 +373,15 @@ test('Launcher scripts never open Edge/Chrome/a browser (no msedge, no --app=, n
 test('electron-builder config: real NSIS installer, App Church identity, own icon, shortcuts', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop', 'package.json'), 'utf8'));
   const b = pkg.build;
-  assert.strictEqual(pkg.version, '2.0.0', 'Version must stay 2.0.0');
+  assert.strictEqual(pkg.version, '2.0.1', 'Version must be 2.0.1 (owner-ordered bump 2026-12-24)');
   assert.strictEqual(b.appId, 'com.appchurch.desktop',
     'appId must be exactly com.appchurch.desktop (owner order 2026-12-24), got: ' + b.appId);
   assert.strictEqual(b.directories && b.directories.output, 'dist',
-    'electron-builder output must be desktop/dist so the installer lands at desktop/dist/App-Church-Setup-v2.0.0.exe');
+    'electron-builder output must be desktop/dist so the installer lands at desktop/dist/App-Church-Setup-v<version>.exe');
   assert.strictEqual(b.productName, 'App Church', 'productName must be "App Church"');
   assert.deepStrictEqual(b.win.target, ['nsis'], 'win target must be nsis only');
   assert.strictEqual(b.win.artifactName, 'App-Church-Setup-v${version}.exe',
-    'artifactName must produce exactly App-Church-Setup-v2.0.0.exe');
+    'artifactName must produce App-Church-Setup-v<version>.exe (App-Church-Setup-v2.0.1.exe at the current version)');
   const iconPath = path.join(ROOT, 'desktop', b.win.icon);
   assert(fs.existsSync(iconPath), 'win.icon file missing: ' + b.win.icon);
   const ico = fs.readFileSync(iconPath);
@@ -401,7 +401,7 @@ test('electron-builder config: real NSIS installer, App Church identity, own ico
     'dist:win script must build the NSIS installer');
 });
 
-test('GitHub Actions: build-windows.yml builds the real installer and attaches it to Release v2.0.0', () => {
+test('GitHub Actions: build-windows.yml builds the real installer and publishes it to the version-derived release', () => {
   const wfPath = path.join(ROOT, '.github', 'workflows', 'build-windows.yml');
   assert(fs.existsSync(wfPath), 'Missing .github/workflows/build-windows.yml');
   const wf = fs.readFileSync(wfPath, 'utf8');
@@ -413,9 +413,17 @@ test('GitHub Actions: build-windows.yml builds the real installer and attaches i
   assert(wf.includes('actions/setup-node@v4'), 'Workflow must use actions/setup-node@v4');
   assert(wf.includes('npm install'), 'Workflow must npm install the desktop project');
   assert(wf.includes('npm run dist:win'), 'Workflow must run npm run dist:win');
+  assert(wf.includes('--publish never'), 'electron-builder must build only (--publish never); the gh step is the single publisher');
   assert(wf.includes('actions/upload-artifact@v4'), 'Workflow must upload the exe as an artifact');
-  assert(wf.includes('desktop/dist/App-Church-Setup-v2.0.0.exe'), 'Workflow must reference the exact installer path desktop/dist/App-Church-Setup-v2.0.0.exe');
-  assert(wf.includes('gh release upload v2.0.0'), 'Workflow must attach the exe to the existing Release v2.0.0 via gh release upload');
+  // The release tag is DERIVED from desktop/package.json — never hardcoded.
+  assert(wf.includes('desktop/package.json') && wf.includes('ConvertFrom-Json'), 'Workflow must read the version from desktop/package.json');
+  assert(wf.includes('steps.ver.outputs.tag'), 'Workflow must thread the derived tag through its steps');
+  assert(wf.includes('desktop/dist/App-Church-Setup-${{ steps.ver.outputs.tag }}.exe'), 'Workflow must reference the installer via the derived tag');
+  assert(!wf.includes('gh release upload v2.0.0'), 'Workflow must not hardcode "gh release upload v2.0.0"');
+  assert(!/gh release upload v\d/.test(wf), 'Workflow must not hardcode any release tag in gh release upload');
+  assert(wf.includes('gh release view') || wf.includes('gh release list'), 'Workflow must check whether the version release already exists');
+  assert(wf.includes('gh release create "$tag"'), 'Workflow must create the version release when it is missing');
+  assert(wf.includes('gh release upload "$tag"'), 'Workflow must attach the assets to the derived-tag release via gh release upload');
   assert(wf.includes('--clobber'), 'gh release upload must use --clobber so re-runs replace the asset');
   assert(wf.includes('GITHUB_TOKEN'), 'Workflow must pass GH_TOKEN from secrets.GITHUB_TOKEN');
   // Legacy release.yml must not auto-fire and fight build-windows.yml over the release
@@ -562,11 +570,13 @@ test('OAuth manager: placeholder Client ID -> setup_needed, no browser page open
   assert(src.includes('setup_needed'), 'OAuth manager must surface the setup_needed state');
 });
 
-test('Connect UI: setup-needed state blocks manual fake-connect; connected state renders the provider handle', () => {
+test('Connect UI: setup-needed instructions modal only (no manual fake-connect exists); connected state renders the provider handle', () => {
   assert(html.includes("res.reason === 'setup_needed'"), 'Renderer must handle the setup_needed result');
   assert(html.includes("platformSetup[pid] = true"), 'Renderer must remember the setup-needed state per platform');
   assert(html.includes('Setup needed — add the church Client ID'), 'Platforms list must show the setup-needed message');
-  assert(html.includes("classList.toggle('hidden', setupNeeded)"), 'Setup-needed modal must hide the sign-in / manual-confirm actions');
+  assert(html.includes('function openOAuthModal(p, note, opts)'), 'The platform modal must remain for setup-needed instructions');
+  assert(!html.includes('btn-oauth-confirm'), 'The manual "Mark Connected" fake-connect button must be gone');
+  assert(!html.includes('btn-oauth-open-browser'), 'The modal sign-in button must be gone (Connect lives on the platform card)');
   assert(html.includes("'✓ Connected · ' + esc(st.handle || p.handle)"), 'Connected platforms must render with their account/channel handle');
 });
 
@@ -578,7 +588,7 @@ test('Updater config: electron-updater dependency + GitHub publish provider, NSI
   assert.deepStrictEqual(pkg.build.publish,
     [{ provider: 'github', owner: 'dodavagame-bot', repo: 'app-church' }],
     'build.publish must point electron-updater at github dodavagame-bot/app-church');
-  assert.strictEqual(pkg.version, '2.0.0', 'Version must stay pinned at 2.0.0');
+  assert.strictEqual(pkg.version, '2.0.1', 'Version must be 2.0.1 (owner-ordered bump 2026-12-24)');
   assert.strictEqual(pkg.build.appId, 'com.appchurch.desktop', 'appId must stay com.appchurch.desktop');
   assert.strictEqual(pkg.build.win.artifactName, 'App-Church-Setup-v${version}.exe',
     'artifactName must stay App-Church-Setup-v${version}.exe');
@@ -623,16 +633,16 @@ test('Updater UI: status-bar button + status line + settings entry, identical in
   }
   assert(html.includes('Check for Updates'), 'Update button label missing');
   assert(html.includes('Restart & Install'), 'Ready-to-install button state missing');
-  assert(html.includes('App Church v2.0.0'), 'Current version must be shown in the status bar');
+  assert(html.includes('App Church v2.0.1'), 'Current version must be shown in the status bar');
   assert(html.includes('onUpdateStatus'), 'Renderer must subscribe to updater status events');
   assert(html.includes('installed Windows app'), 'Browser/no-bridge fallback message missing');
 });
 
-test('Updater pipeline: build-windows.yml uploads latest.yml + blockmap to Release v2.0.0', () => {
+test('Updater pipeline: build-windows.yml uploads latest.yml + blockmap to the version release', () => {
   const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-windows.yml'), 'utf8');
   assert(wf.includes('desktop/dist/latest.yml'), 'Workflow must upload desktop/dist/latest.yml (updater metadata)');
   assert(wf.includes('*.exe.blockmap'), 'Workflow must upload the installer .exe.blockmap');
-  assert(wf.includes('gh release upload v2.0.0'), 'Workflow must still attach assets to Release v2.0.0');
+  assert(wf.includes('gh release upload "$tag"'), 'Workflow must attach assets to the version-derived release');
   assert(wf.includes('--clobber'), 'Release upload must keep --clobber');
   assert(wf.includes('$yml = "desktop/dist/latest.yml"') && /was not produced by electron-builder/.test(wf) && /in-app updater depends on latest\.yml/.test(wf),
     'Workflow must fail clearly if latest.yml is missing');
@@ -652,8 +662,8 @@ test('README: H1 "App Church Dodava" + alias download link at the very top', () 
   assert(aliasIdx > -1, 'README missing the stable alias download URL');
   assert(aliasIdx < readme.indexOf('## Install'), 'Alias download link must sit at the top, before the Install section');
   assert(readme.includes('Download Latest Windows Installer'), 'README missing the prominent download heading');
-  assert(readme.includes('https://github.com/dodavagame-bot/app-church/releases/download/v2.0.0/App-Church-Setup-v2.0.0.exe'),
-    'README missing the direct versioned v2.0.0 installer link');
+  assert(readme.includes('https://github.com/dodavagame-bot/app-church/releases/download/v2.0.1/App-Church-Setup-v2.0.1.exe'),
+    'README missing the direct versioned v2.0.1 installer link');
   assert(readme.includes('More info'), 'README install steps must include the SmartScreen "More info" note');
   assert(!/app-church\.zip/.test(readme), 'README must not link the retired app-church.zip asset');
 });
@@ -672,17 +682,49 @@ test('Pages landing page (docs/index.html): SEO title, meta description, OG tags
     'Landing page must be standalone (no external CSS/JS dependencies)');
 });
 
-test('Pages landing page: big Download button uses the alias URL; version auto-fills with fallback', () => {
+test('Pages landing page: big Download button starts on the releases page; version auto-fills with fallback', () => {
   const page = fs.readFileSync(path.join(ROOT, 'docs', 'index.html'), 'utf8');
-  assert(page.includes('href="' + ALIAS_URL + '"'), 'Download button must point at the stable alias URL');
+  assert(page.includes('id="download-btn" href="https://github.com/dodavagame-bot/app-church/releases/latest"'),
+    'Download button initial href must be the latest-release PAGE (never a guessed asset URL, so it cannot 404)');
+  assert(page.includes(ALIAS_URL), 'Stable alias URL must remain in the page as the API-failure fallback href');
   assert(page.includes('Download for Windows'), 'Big "Download for Windows" button label missing');
   assert(!page.includes('releases/latest/download/app-church.zip'), 'Landing page must not link the retired app-church.zip asset');
   assert(page.includes('https://api.github.com/repos/dodavagame-bot/app-church/releases/latest'),
     'Version line must fetch the latest release from the GitHub API');
-  assert(page.includes('Latest version: v2.0.0'), 'Static fallback "Latest version: v2.0.0" missing');
+  assert(page.includes('Latest version: v2.0.1'), 'Static fallback "Latest version: v2.0.1" missing');
   assert(page.includes('tag_name'), 'Version script must display the release tag_name');
   assert(page.includes('https://github.com/dodavagame-bot/app-church/releases'), '"View all releases" link missing');
   assert(page.includes('More info'), 'Install steps must include the SmartScreen "More info" note');
+});
+
+test('Pages landing page: download button resolves the real installer via the GitHub API (404 fix)', () => {
+  const page = fs.readFileSync(path.join(ROOT, 'docs', 'index.html'), 'utf8');
+  // Fetches the latest release JSON from the GitHub API (no auth).
+  assert(page.includes("fetch(API_URL") || page.includes('fetch("https://api.github.com/repos/dodavagame-bot/app-church/releases/latest"') || page.includes("fetch('https://api.github.com/repos/dodavagame-bot/app-church/releases/latest'"),
+    'Page must fetch the latest release from the GitHub API');
+  assert(page.includes('https://api.github.com/repos/dodavagame-bot/app-church/releases/latest'),
+    'GitHub API latest-release endpoint missing');
+  assert(page.includes("'Accept': 'application/vnd.github+json'") || page.includes('"Accept": "application/vnd.github+json"'),
+    'API fetch must send the GitHub Accept header');
+  // Asset selection preference: versioned installer first, then the alias, then any .exe.
+  assert(page.includes('/^App-Church-Setup-v.*\\.exe$/'),
+    'Asset picker must prefer the versioned installer via /^App-Church-Setup-v.*\\.exe$/');
+  assert(page.includes("a.name === 'App-Church-Setup.exe'") || page.includes('a.name === "App-Church-Setup.exe"'),
+    'Asset picker must fall back to the exact alias name App-Church-Setup.exe');
+  assert(page.includes('/\\.exe$/'), 'Asset picker must have the generic .exe fallback (never .blockmap/.zip)');
+  // The button is upgraded to the asset's real browser_download_url.
+  assert(page.includes('browser_download_url'), 'Button href must be set from the asset browser_download_url');
+  assert(page.includes('btn.href = asset.browser_download_url'), 'Button must be wired to the fetched asset URL');
+  // tag_name (+ size) is displayed.
+  assert(page.includes('rel.tag_name') && page.includes('Latest version: '),
+    'Fetched tag_name must be displayed as the latest version');
+  assert(page.includes('asset.size'), 'Asset size must be displayed when available');
+  // Fallback chain: on failure the href becomes the alias URL and the note
+  // (linking to the releases/latest page) is revealed — never a bare 404.
+  assert(page.includes('btn.href = ALIAS_URL'), 'Failure fallback must set the button href to the alias URL');
+  assert(page.includes('id="download-note"'), 'Fallback note element missing');
+  assert(page.includes('See all releases on GitHub'), 'Fallback note must link "See all releases on GitHub"');
+  assert(page.includes('.catch(applyFallback)'), 'Fetch errors (offline / rate-limit) must route to the fallback');
 });
 
 test('docs/robots.txt + docs/sitemap.xml target the Pages root', () => {
@@ -709,6 +751,129 @@ test('Workflow: stable alias App-Church-Setup.exe copied + uploaded, latest.yml 
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop', 'package.json'), 'utf8'));
   assert.strictEqual(pkg.build.win.artifactName, 'App-Church-Setup-v${version}.exe',
     'electron-builder win.artifactName must stay versioned (updater depends on it)');
+});
+
+console.log('\n4i) v2.0.1 Round — Grace & Mercy Screen Clearing, Browser OAuth Only, Multi-Platform GO LIVE (owner orders 2026-12-24 17:12 EST)');
+test('Grace & Mercy scene patch: clears any slide and selects the emblem scene', () => {
+  const patch = C.graceMercyScenePatch();
+  assert.strictEqual(patch.themeId, 'grace-mercy');
+  assert.strictEqual(patch.mode, 'idle', 'Emblem scene must be the idle/branding scene');
+  assert.strictEqual(patch.scene, 'idle');
+  assert.strictEqual(patch.backdropId, 'grace-mercy', 'Emblem scene must carry the explicit backdropId marker');
+  assert.strictEqual(patch.text, ''), assert.strictEqual(patch.sub, ''), assert.strictEqual(patch.chords, '');
+  assert.strictEqual(patch.isBible, false);
+  assert.strictEqual(patch.blackout, false);
+  // Apply it over a live Bible verse: the verse is gone from the state.
+  let st = C.createLiveState();
+  st = C.patchLiveState(st, { mode: 'slide', scene: 'slides', label: 'Psaumes 23:1', text: 'L\'Éternel est mon berger', sub: 'The LORD is my shepherd', isBible: true, themeId: 'sunday-service', backdropId: 'bgimg-x' });
+  st = C.patchLiveState(st, C.graceMercyScenePatch());
+  assert.strictEqual(st.mode, 'idle');
+  assert.strictEqual(st.text, '', 'Verse text must be cleared');
+  assert.strictEqual(st.sub, '', 'Verse sub-text must be cleared');
+  assert.strictEqual(st.themeId, 'grace-mercy');
+  assert.strictEqual(st.backdropId, 'grace-mercy');
+  assert.strictEqual(st.isBible, false, 'Bible state must be exited');
+});
+
+test('Grace & Mercy: a verse can be shown after the theme, and re-applying the theme clears it again', () => {
+  let st = C.patchLiveState(C.createLiveState(), C.graceMercyScenePatch());
+  // Verse click after the theme: the screen switches to the verse.
+  st = C.patchLiveState(st, { mode: 'slide', scene: 'slides', label: 'Jean 3:16', text: 'Car Dieu a tant aimé le monde', sub: 'For God so loved the world', isBible: true });
+  assert.strictEqual(st.mode, 'slide');
+  assert(st.text.includes('Dieu'), 'Verse must be on screen after the theme');
+  // Clicking the Grace & Mercy theme again erases the verse again.
+  st = C.patchLiveState(st, C.graceMercyScenePatch());
+  assert.strictEqual(st.mode, 'idle');
+  assert.strictEqual(st.text, '', 'Re-applying the theme must clear the verse again');
+  assert.strictEqual(st.backdropId, 'grace-mercy');
+});
+
+test('Grace & Mercy wiring: theme selection routes through applyThemeSelection and clears Bible mode + deck', () => {
+  assert(html.includes('function applyThemeSelection(id)'), 'Missing applyThemeSelection()');
+  assert(html.includes("if (id === 'grace-mercy')"), 'applyThemeSelection must special-case the grace-mercy theme');
+  assert(html.includes('pushLive(C.graceMercyScenePatch())'), 'Grace & Mercy apply must push the cleared emblem scene live');
+  assert(html.includes('bibleMode = false;'), 'Grace & Mercy apply must exit Bible mode');
+  assert(/applyThemeSelection\(el\.dataset\.tid\)/.test(html), 'Theme grid cards must route through applyThemeSelection');
+  assert(html.includes('applyThemeSelection(id);'), 'Preset chips must route through applyThemeSelection');
+  assert(html.includes("bgId === 'grace-mercy'"), 'syncThemeBackdrop must treat the grace-mercy marker as no image backdrop');
+  assert(html.includes("id === 'grace-mercy') { renderer.setBackdrop(null); return; }"), 'Output views must clear any image backdrop for the emblem scene');
+  assert(html.includes("theme.id === 'grace-mercy' ? theme.accent : theme.text"), 'Emblem scene must draw the church name in blue (theme accent)');
+});
+
+test('Streaming panel: NO manual inputs — no stream key, no RTMP URL, no channel-name field, no advanced menu', () => {
+  ['id="rtmp-url"', 'id="rtmp-key"', 'id="oauth-handle-input"', 'Advanced (Manual RTMP', 'Manual RTMP',
+   'btn-copy-ffmpeg', 'btn-sim-drop', 'Mark Connected', 'backupRtmp'
+  ].forEach(s => assert(!html.includes(s), 'Manual streaming leftover in HTML: ' + s));
+  // Platform cards carry only name, status and a Connect/Disconnect button.
+  assert(html.includes("${ok ? 'Disconnect' : 'Connect'}"), 'Platform cards must toggle Connect / Disconnect');
+  assert(html.includes('function disconnectPlatform(pid)'), 'Missing disconnectPlatform()');
+  assert(html.includes('native.oauthDisconnect(pid)'), 'Disconnect must clear the native OAuth token');
+  assert(html.includes('function startPlatformConnect(pid)'), 'Missing startPlatformConnect()');
+  assert(html.includes('native.oauthConnect(pid)'), 'Connect must run the native browser OAuth flow');
+});
+
+test('OAuth manager: loopback callback serves the exact Connected page; failure pages stay failures', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'desktop', 'oauth-manager.js'), 'utf8');
+  assert(src.includes('Connected! You can now go back to App Church.'), 'Callback success page must say exactly "Connected! You can now go back to App Church."');
+  assert(src.includes("'/oauth/callback'") && src.includes("'/callback'"), 'Loopback server must handle /oauth/callback and the /callback alias');
+  assert(src.includes('http.createServer'), 'OAuth flow must run the local loopback callback server');
+  assert(src.includes('shell.openExternal'), 'Connect must open the platform OAuth page in the default browser');
+  assert(src.includes('Connection failed.'), 'Callback failures must serve a plain failure page');
+  assert(src.includes('oauth2.googleapis.com/revoke') && src.includes('id.twitch.tv/oauth2/revoke'),
+    'Disconnect must best-effort revoke the provider token');
+  // TikTok rides the same framework with its official client_key/JSON exchange.
+  assert(src.includes("'client_key'"), 'TikTok authorize must use client_key');
+  assert(src.includes('client_key: cfg.clientId'), 'TikTok token exchange must send client_key');
+  const oauth = require(path.join(ROOT, 'desktop', 'oauth-manager.js'));
+  for (const pid of ['youtube', 'facebook', 'twitch', 'instagram', 'tiktok']) {
+    const pre = oauth.connectPreflight(pid);
+    assert.strictEqual(pre.blocked, true, pid + ': placeholder Client ID must block Connect');
+    assert.strictEqual(pre.result.reason, 'setup_needed', pid + ': expected setup_needed');
+  }
+});
+
+test('GO LIVE plan: every ready platform streams; manual-only never blocks; refusal is generic', () => {
+  const plats = C.GM_PLATFORMS;
+  const ready = { connected: true, handle: '@x', mode: 'oauth-dpapi' };
+  // Only Twitch ready -> Twitch only, and nothing in the plan mentions YouTube.
+  let plan = C.goLivePlan(plats, { twitch: ready });
+  assert.strictEqual(JSON.stringify(plan.targetIds), JSON.stringify(['twitch']), 'Only-Twitch-ready must target Twitch alone');
+  assert.strictEqual(plan.refusal, '');
+  assert(!JSON.stringify(plan).includes('YouTube'), 'Plan with only Twitch ready must not mention YouTube');
+  // All push-capable platforms ready -> all stream together; Instagram is a note, not a target.
+  plan = C.goLivePlan(plats, { youtube: ready, facebook: ready, twitch: ready, instagram: ready, tiktok: ready });
+  assert.strictEqual(JSON.stringify(plan.targetIds.slice().sort()), JSON.stringify(['facebook', 'twitch', 'youtube']),
+    'All ready platforms must stream simultaneously');
+  assert.strictEqual(plan.notes.length, 2, 'Instagram + TikTok must be reported as manual-only notes');
+  assert(plan.notes.every(n => /Live Producer|LIVE Studio|Live starts/.test(n)), 'Manual-only notes must explain the Live Producer route');
+  // Nothing connected -> one generic refusal, no platform demanded.
+  plan = C.goLivePlan(plats, {});
+  assert.strictEqual(plan.targets.length, 0);
+  assert(plan.refusal.length > 0, 'Zero-ready plan must carry a refusal reason');
+  assert(!/YouTube|Twitch|Facebook/.test(plan.refusal), 'Refusal must be generic — never demand a specific platform');
+  // Renderer wiring: GO LIVE consumes the plan and pushes every target at once.
+  assert(html.includes('C.goLivePlan(C.GM_PLATFORMS, connectedAccounts)'), 'GO LIVE must use GM_CORE.goLivePlan');
+  assert(html.includes('native.startMultistream({ targets: plan.targetIds, rtmpUrls })'), 'GO LIVE must start all planned targets in one multistream call');
+  assert(html.includes('toast(plan.refusal, \'warn\')'), 'GO LIVE must surface the generic refusal once');
+});
+
+test('Version 2.0.1: package.json, status bar, README + Pages fallback all track the bump', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop', 'package.json'), 'utf8'));
+  assert.strictEqual(pkg.version, '2.0.1', 'desktop/package.json version must be 2.0.1');
+  assert.strictEqual(pkg.build.win.artifactName, 'App-Church-Setup-v${version}.exe',
+    'artifactName template must stay versioned (produces App-Church-Setup-v2.0.1.exe)');
+  assert(html.includes('App Church v2.0.1'), 'Status bar must show App Church v2.0.1');
+  assert(html.includes("VERSION: '2.0.1'"), 'GM_CONSTANTS.VERSION must be 2.0.1');
+  const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+  assert(readme.includes('releases/download/v2.0.1/App-Church-Setup-v2.0.1.exe'), 'README versioned link must track v2.0.1');
+  assert(readme.includes('releases/latest/download/App-Church-Setup.exe'), 'README stable alias link must stay unchanged');
+  const page = fs.readFileSync(path.join(ROOT, 'docs', 'index.html'), 'utf8');
+  assert(page.includes('Latest version: v2.0.1'), 'Pages static fallback must say "Latest version: v2.0.1"');
+  const notes = fs.readFileSync(path.join(ROOT, 'RELEASE_NOTES.md'), 'utf8');
+  assert(/Grace & Mercy/.test(notes) && /OAuth/.test(notes) && /Go Live/i.test(notes),
+    'RELEASE_NOTES.md must brief the release notes the workflow publishes');
+  const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-windows.yml'), 'utf8');
+  assert(wf.includes('RELEASE_NOTES.md'), 'Workflow must use RELEASE_NOTES.md when creating a new release');
 });
 
 console.log('\n5) Licensing & Branding Checks');
