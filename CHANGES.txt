@@ -1,0 +1,679 @@
+================================================================================
+APP CHURCH v2.0.0 - FINAL CONFIG: appId com.appchurch.desktop + GITHUB ACTIONS
+WINDOWS BUILD (owner's exact orders, 2026-12-24 11:20 EST)
+Grace & Mercy Haitian Baptist Church of Tampa
+================================================================================
+
+1. desktop/package.json - appId CHANGED per Dodava's explicit order:
+     appId: "org.graceandmercy.tampa.appchurch" -> "com.appchurch.desktop"
+   Verified/set in the same pass:
+     productName "App Church"; version stays 2.0.0
+     win.target ["nsis"]; win.icon ../assets/app-church.ico (valid multi-size
+       ICO: 16/24/32/48/64/128/256 px, 32-bit - no regeneration needed)
+     win.artifactName "App-Church-Setup-v${version}.exe"
+       -> produces exactly App-Church-Setup-v2.0.0.exe
+     nsis: oneClick false, perMachine false (now set explicitly),
+       createDesktopShortcut true, createStartMenuShortcut true,
+       shortcutName "App Church", uninstaller enabled (NSIS default, so
+       "App Church" registers in Settings > Apps > Installed apps)
+     directories.output: "../dist" -> "dist", so the installer lands at
+       desktop/dist/App-Church-Setup-v2.0.0.exe (the path the GitHub Actions
+       workflow and the launcher expect). "Launch App Church.cmd" path (b)
+       and package-windows.ps1 updated to match (desktop\dist\...).
+     scripts.dist:win = "electron-builder --win nsis" (unchanged)
+     files/extraResources complete (app church.html, bibles/, songs/,
+       assets/, config/); no stale auth/sync entries.
+
+2. NEW: .github/workflows/build-windows.yml - "Build Windows Installer".
+   Runs on windows-latest (workflow_dispatch, plus push to main touching
+   desktop/** or the workflow itself). Steps: checkout, Node 20, npm install
+   in desktop/ (no package-lock.json exists in desktop/, so no npm ci and
+   no cache), npm run dist:win, a guard step that fails the job if
+   desktop/dist/App-Church-Setup-v2.0.0.exe is missing, upload-artifact,
+   then `gh release upload v2.0.0 ... --clobber` (GH_TOKEN) to attach the
+   real installer to the EXISTING Release v2.0.0. permissions: contents:
+   write. YAML validated.
+
+3. CONFLICT REMOVED: .github/workflows/release.yml (legacy) fired on every
+   push to main and on tags v*, and published its own app-church.zip
+   release - it would have fought build-windows.yml over Release v2.0.0.
+   Its automatic triggers (push + tags) are now DISABLED; it remains in the
+   repo for manual workflow_dispatch reference only.
+
+4. Wrapper sweep re-verified: zero *.url / *.lnk files; no launcher script
+   contains msedge / chrome.exe / --app= / HTML shell-open; "Launch App
+   Church.cmd" stays Electron-only. No-auth re-verified: firebase /
+   auth-gate / "SETUP NEEDED" = 0 hits in shipped code.
+
+5. Tests: 29/29 pass (builder-config assertions updated for the new appId,
+   perMachine=false and output dir; new test asserts build-windows.yml
+   exists with windows-latest / dist:win / gh release upload v2.0.0 and
+   that release.yml's auto triggers stay off). jsdom smokes: main 14/14,
+   output view 7/7, songs 14/14 - on the build tree AND on a fresh
+   extraction of the repackaged App-Church-v2.0.0.zip.
+
+ThinkCentre build commands (unchanged): in desktop\ run
+    npm install
+    npm run dist:win
+-> desktop\dist\App-Church-Setup-v2.0.0.exe
+
+================================================================================
+APP CHURCH v2.0.0 - REAL ELECTRON APP: EDGE/BROWSER LAUNCHER REMOVED (2026-12-24)
+Grace & Mercy Haitian Baptist Church of Tampa
+================================================================================
+
+WHAT WAS WRONG
+--------------
+"Launch App Church.cmd" was NOT a real desktop-app launcher. If no compiled
+exe sat next to it, it silently opened the app inside a web browser:
+  1. Microsoft Edge in frameless "--app=" mode pointing at a file:/// URL
+     (C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe --app=...)
+  2. Google Chrome in the same "--app=" mode
+  3. `start "" "%HTML_FILE%"` - shell-opening the raw HTML file, i.e. whatever
+     browser Windows had as default
+That is why App Church showed up as an Edge window (Edge icon on the taskbar,
+browser process) instead of a standalone app. README.md also described the
+launcher as a "Native frameless Edge/Chrome App-Mode launcher".
+
+WHAT CHANGED IN THIS ROUND
+--------------------------
+1. "Launch App Church.cmd" - REWRITTEN, Electron-only. It now starts, in
+   order, and NOTHING else:
+   a. "app church.exe" next to the script (packaged Electron app, e.g. the
+      bundle produced by package-windows.ps1)
+   b. "dist\win-unpacked\App Church.exe" (electron-builder unpacked output)
+   c. The Electron project in desktop\ via its own bundled runtime
+      (desktop\node_modules\electron\dist\electron.exe)
+   If none of those exist yet, it prints the exact build/install commands
+   and exits. IT NEVER OPENS A BROWSER - there is no Edge path, no Chrome
+   path, and no shell-open of the HTML file anywhere in the script.
+2. README.md - Quick Launch rewritten: installer-first (App Church Setup),
+   launcher described truthfully as Electron-only; the folder-structure line
+   calling the .cmd an "Edge/Chrome App-Mode launcher" is corrected.
+3. desktop/package.json (electron-builder) - two fields fixed:
+   - nsis.shortcutName: "App Church — Grace & Mercy" -> "App Church"
+     (shortcuts are now named exactly "App Church")
+   - win.artifactName: "App-Church-Setup-v${version}.${ext}" ->
+     "App-Church-Setup-v${version}.exe" (same output name, now literal:
+     App-Church-Setup-v2.0.0.exe)
+   Everything else was audited and was already correct (see below).
+4. tests/run-all-tests.js - new section 4e (3 tests): no .url/.lnk files in
+   the tree, no browser-launch strings (msedge / --app= / chrome.exe / HTML
+   shell-open) in any launcher script, and full electron-builder config
+   assertions (appId format, productName, NSIS target, artifactName, ICO
+   validity + 16px/256px entries, oneClick=false, Desktop + Start Menu
+   shortcuts, shortcutName, dist:win script).
+
+LAUNCHER DECISION (why the .cmd works this way)
+-----------------------------------------------
+The portable App-Church-v2.0.0.zip contains NO Electron runtime binary and
+NO compiled exe - it is the source/package tree. So a double-click launcher
+inside the zip cannot conjure a runtime: it either uses a packaged exe that
+sits next to it (paths a/b above) or runs the desktop\ Electron project
+with the runtime installed by "npm install" (path c). The RECOMMENDED way
+to run App Church remains the real Windows installer (Option A below),
+which installs a true standalone "App Church" app with its own icon -
+pinnable to the taskbar, listed in Settings > Apps, with a working
+uninstaller. Opening the HTML in a browser is no longer offered at all.
+
+ELECTRON-BUILDER CONFIG - VERIFIED (desktop/package.json)
+---------------------------------------------------------
+- version .................. 2.0.0 (unchanged)
+- appId .................... org.graceandmercy.tampa.appchurch (real
+                             reverse-domain id, kept)
+- productName .............. "App Church"
+- win.target ............... ["nsis"] (standard Windows installer)
+- win.icon ................. ../assets/app-church.ico - VERIFIED valid
+                             multi-size ICO: 7 images, 16/24/32/48/64/128/
+                             256 px, 32-bit (taskbar pinning keeps the
+                             App Church icon; main.js also sets it as the
+                             window icon)
+- win.artifactName ......... App-Church-Setup-v${version}.exe
+                             -> builds App-Church-Setup-v2.0.0.exe
+- nsis.oneClick ............ false (assisted installer, can change folder)
+- nsis.createDesktopShortcut ... true
+- nsis.createStartMenuShortcut . true
+- nsis.shortcutName ........ "App Church" (fixed this round)
+- nsis installer/uninstaller icons: app-church.ico; NSIS uninstaller is
+  included by default -> app appears in Settings > Apps > Installed apps
+- scripts.dist:win ......... electron-builder --win nsis
+- build.files / extraResources: main.js, preload.js, oauth-manager.js,
+  package.json, app church.html, assets/, config/, bibles/, songs/ -
+  complete for the current tree; NO stale auth/sync entries (removed in
+  earlier rounds, re-verified this round)
+
+BUILD THE INSTALLER ON THE WINDOWS 11 THINKCENTRE (exact 2 commands)
+---------------------------------------------------------------------
+    cd desktop
+    npm install
+    npm run dist:win
+(the two build commands are "npm install" then "npm run dist:win", run
+inside the desktop\ folder). Output: dist\App-Church-Setup-v2.0.0.exe
+plus the unpacked app in dist\win-unpacked\. NOTE: the .exe cannot be
+compiled on the Linux build machine (Wine is blocked there) - it must be
+built on Windows, as before.
+
+NOT TOUCHED / STILL INTACT
+--------------------------
+Restored-v1 layout, bundled bilingual Bible (LSG 1910 / KJV, 31,216 rows),
+1,375-song cesperance.com library with full-lyric search, 16:9 Camera Feed
++ Live Preview tiles, mirrored front-TV outputs, desktop/main.js
+black-screen fix (5-path probe + readable error page), and ZERO
+login/sign-up/log-out/Firebase/billing UI (no-auth grep re-run this round:
+0 hits in shipped app code). The streaming platforms' "Connect" buttons
+still open the system browser for the platforms' own OAuth sign-in pages -
+that is the v1 feature working as designed (it signs you into YouTube /
+Facebook / Twitch in the browser); it is NOT the app running in a browser
+and was left exactly as-is.
+
+================================================================================
+
+================================================================================
+APP CHURCH v2.0.0 - FULL CESPERANCE.COM SONG LIBRARY BUNDLED (2026-12-23)
+Grace & Mercy Haitian Baptist Church of Tampa
+================================================================================
+
+WHAT CHANGED IN THIS ROUND
+--------------------------
+At the owner's direct order, the COMPLETE song library published on
+cesperance.com was imported into the app and now ships bundled locally in
+songs/songs-data.js (1,017,968 bytes), loaded via a <script> tag exactly like
+the bundled Bible (bibles/bible-data.js), so the Songs tab works fully
+OFFLINE - no network, no ads, no popups. Version stays 2.0.0. No login,
+sign-up, Firebase, or billing anything was added (the no-auth state from the
+previous round is unchanged and re-audited below).
+
+SONGS IMPORTED - 1,375 SONGS WITH FULL LYRICS (all verses + refrains)
+---------------------------------------------------------------------
+- Chant D'Espérance .................. 481
+- Mélodies Joyeuses ................... 267
+- Haiti Chante Avec Radio Lumière .....  91
+- Échos Des Élus ......................  82
+- La Voix Du Réveil ...................  63
+- Réveillons-Nous ..................... 164
+- L'ombre Du Réveil ................... 134
+- Gloire À L'Agneau ...................  66
+- Réveillons-Nous Chrétiens ...........  27
+Every song carries its collection, number, title, language (FR/HT/EN as
+published by the site) and complete lyrics, section by section, with the
+French/Creole text preserved exactly as published (accents intact).
+
+HOW IT WORKS
+------------
+- The library is a base layer, merged at startup by bundledSongRecords()
+  (same pattern as the bundled Bible): records are tagged _bundled and are
+  NEVER written into IndexedDB by saveAll(); only the user's own songs are
+  persisted. User songs and imports merge on top.
+- Editing a bundled song in the editor saves the edited copy under the same
+  id without the _bundled tag, so the edit persists and wins over the
+  bundled original on the next launch.
+- The existing song list, songbook filter, language filter, editor, import/
+  export and the present/live deck path (click a song -> sections become
+  slides -> Live Preview / mirrored outputs) all work with the imported
+  songs unchanged. No layout changes.
+
+SEARCH
+------
+The existing search box now searches the whole library: it matches ANY word
+or phrase inside the full lyrics (accent-insensitive), plus title, number,
+author and collection - e.g. typing "célestes phalanges" finds Chant
+d'Espérance #136 "Tout joyeux bénissons le Seigneur" from its lyrics alone.
+Quick Search (Bible & Songs) uses the same engine.
+
+DATA NOTES (from the site itself)
+---------------------------------
+- Parallel numbering: cesperance.com publishes DIFFERENT songs under the
+  same number inside one book (French and Creole sequences - e.g. Chant
+  d'Espérance #136 exists in both languages). All of them are kept: 319
+  numbers are shared by 2 distinct songs. Deduplication removed only exact
+  duplicate pages (0 found beyond the sitemap's own repeated URL).
+- 5 sections across 5 songs have a heading but no lyric lines on the site
+  itself (empty verse blocks as published); those empty sections were
+  dropped, the songs are otherwise complete.
+- 1 song could NOT be fetched: Réveillons-Nous #28 "Pawòl Bondye Di Nou:
+  Lè Kris Prèt Pou-l Vini" - the site's own page for it renders an empty
+  (404) body, so its lyrics are not published in readable form. It is the
+  only song of 1,376 listed pages not included.
+- electron-builder (desktop/package.json) now ships ../songs in both
+  "files" and "extraResources", same as ../bibles. package-windows.ps1
+  already staged the songs folder.
+
+VERIFICATION
+------------
+- Test suite: 25/25 PASS (new section 4d: dataset integrity - 1,375 songs,
+  per-collection counts, every song has number + title + non-empty lyrics;
+  lyric-phrase / title / number search against the real engine; wiring and
+  builder checks. Sections 1-4c unchanged and still green, including the
+  no-auth audit and the Bible audits.)
+- jsdom smoke on the final build AND on a fresh extraction of the zip:
+  songs smoke 14/14 (GM_SONGS = 1,375 loaded, full list renders, lyric
+  search finds the song, click opens it in the deck path, no exceptions),
+  no-auth smoke main view 14/14, output view (?view=front-left) 7/7.
+- No-auth grep over all shipped app code (HTML, songs-data.js,
+  bible-data.js, desktop JS): "Log In", "Sign Up", "Sign Out", "Log Out",
+  "SETUP NEEDED", "firebase", "auth-gate" = 0 hits each. (The one raw
+  substring match for "sign up" is the KJV Bible text "for a sign upon
+  thine hand" inside the Bible dataset - scripture, not UI.)
+
+================================================================================
+APP CHURCH v2.0.0 - AUTH REMOVED AT OWNER'S REQUEST (2026-12-23)
+Grace & Mercy Haitian Baptist Church of Tampa
+================================================================================
+
+WHAT CHANGED IN THIS ROUND
+--------------------------
+At the owner's direct order, ALL user authentication was stripped out of the
+app. There is no longer any Log In, Sign Up, Log Out, email/password prompt,
+verification screen, or gate of any kind. The app opens STRAIGHT into the main
+workspace on every launch - for the main window and for the mirrored/output
+windows too - and works fully offline/local, exactly as the pre-auth v1 app
+did. Version stays 2.0.0 (no version bump).
+
+REMOVED
+-------
+- The Firebase Auth gate screen and all its markup (church-logo sign-in card,
+  email/password inputs, "I've verified - Continue" panel, Resend link,
+  SETUP NEEDED notice, setup-mode bypass).
+- auth/auth.js (Firebase Auth wiring, sign-in/sign-up/sign-out handlers, the
+  dynamically added Log Out button).
+- config/auth-config.js and the <script> that loaded it.
+- AUTH-SETUP.txt.
+- sync/cloud-sync.js (Firestore cloud sync). It was keyed to a signed-in
+  user's UID; with no accounts it cannot work per-user, so it was removed
+  cleanly - no dead buttons, no console errors, no user references.
+- firestore.rules and storage.rules (only existed for the auth sync).
+- electron-builder (desktop/package.json) and package-windows.ps1 no longer
+  package any of the removed files.
+
+PRESERVED EXACTLY
+-----------------
+Restored-v1 layout; two-column bilingual Bible (LSG 1910 French white on top,
+KJV English white below) with the full bundled 31,216-row dataset
+(bibles/bible-data.js); chapters/verses grid scroll; verse click -> Live
+Preview + mirrored HDMI in one click; two 16:9 tiles (Camera Feed + Live
+Preview); no staging / LIVE-PROGRAM panels; the black-screen fix in
+desktop/main.js (5-path HTML probe + readable error page). The streaming
+platform connect feature (YouTube/Facebook/Twitch via OAuth, a v1 feature)
+is unrelated to user accounts and is unchanged.
+
+VERIFICATION
+------------
+- Test suite: 22/22 PASS (new section 4c asserts: no auth gate present, app
+  opens into the workspace, auth files absent, builder config clean).
+- jsdom smoke: main view 14/14, output view (?view=front-left) 7/7 - app
+  loads directly into the main UI, Bible data loads (31,216 rows), tiles
+  present, no uncaught exceptions.
+
+HISTORY NOTE: the sections below describe earlier v2.0.0 rounds, including
+the round that ADDED the sign-in gate and cloud sync. They are kept as a
+historical record only - none of that auth code ships in this build anymore.
+================================================================================
+
+
+================================================================================
+APP CHURCH v2.0.0 — BLACK-SCREEN FIX + SIGN UP / LOG IN — CHANGES
+Grace & Mercy Haitian Baptist Church of Tampa
+================================================================================
+
+WHAT THIS BUILD IS
+------------------
+One clean package built on the VERIFIED restored-v1 app (branch v1-restored,
+commit ddc8aa0) inside the project's Electron wrapper (desktop/). It replaces
+both broken/divergent v2.0.0 downloads: the 86 MB Electron build that opened
+to a black screen, and the older divergent page copy that shipped beside it.
+GitHub publishing is unchanged by this file: no push was made with this build.
+
+--------------------------------------------------------------------------------
+PART 1 — BLACK SCREEN: EVERY CAUSE FOUND, AND THE FIX
+--------------------------------------------------------------------------------
+The crashing build was taken apart file by file (NSIS installer -> app-64.7z
+payload -> resources/app.asar extracted and read). Findings:
+
+CAUSE 1 (ROOT CAUSE) — The app's interface file was never packaged.
+  Evidence: listing resources/app.asar from the shipped "app church.exe"
+  shows ONLY: main.js, preload.js, oauth-manager.js, package.json, assets/,
+  config/. There is NO "app church.html" inside the asar, although
+  desktop/package.json's electron-builder "files" list was supposed to copy
+  ../app church.html into it. Electron therefore had no page to show.
+
+CAUSE 2 — main.js only looked in two places, and both are wrong after install.
+  Evidence: desktop/main.js (identical in the asar) computed
+    HTML_FILE = __dirname/app church.html, else __dirname/../app church.html
+  Inside a packaged app __dirname is "<install>\resources\app.asar", so the
+  candidates resolve to (1) inside the asar — missing, see Cause 1 — and
+  (2) "<install>\resources\app church.html" — also missing: the NSIS payload
+  (app-64.7z) contains only the Electron runtime + resources/app.asar +
+  elevate.exe. The loose "app church.html" that sat next to the installer in
+  the download zip is never copied into the install folder.
+  Result: win.loadFile(HTML_FILE) rejects with ERR_FILE_NOT_FOUND.
+
+CAUSE 3 — The failure was invisible by design, so it looked like a crash.
+  Evidence: the main window is frameless (frame:false) with
+  backgroundColor '#09090b' (near-black), loadFile() had no .catch(), and
+  there was no did-fail-load handler or error page. A failed load therefore
+  renders as a solid black, control-less window — the reported black screen.
+  The same broken path also fed the HDMI output windows (loadFile at the old
+  line 81), so the TVs would have been black too.
+
+CAUSE 4 — The loose page shipped beside the installer was a stale, divergent
+  copy missing the verified features and the Bible data.
+  Evidence: that "app church.html" (312,025 bytes) contains ZERO references
+  to bibles/bible-data.js / GM_BUNDLED_BIBLE / BIBLE_BOOKS_66 and no
+  monitors-2 / LIVE PREVIEW markup (only 1x "CAMERA FEED"); the release zip's
+  bibles/ folder contained ONLY README.md — the 9.2 MB bundled bilingual
+  Bible dataset was absent from the release package entirely. (Checked and
+  NOT at fault in that page: all 141 getElementById targets exist, and no
+  hardcoded C:\ paths were found in it or in main.js/oauth-manager.js.)
+
+FIXES APPLIED
+-------------
+F1. desktop/main.js — HTML resolution now probes every real layout in order
+    and uses the first file that exists:
+      1) process.resourcesPath/app church.html (extraResources copy)
+      2) beside main.js (asar or unpackaged)
+      3) one level up (repo layout desktop/ -> root)
+      4) beside the executable (loose-file release layout)
+      5) current working directory
+F2. desktop/main.js — new loadAppHtml() used for the main window AND the
+    output windows: loadFile() rejection or did-fail-load now logs the error
+    plus every path tried, and displays a readable on-screen message telling
+    the user the interface file is missing and to re-extract the full zip —
+    never a silent black window again.
+F3. desktop/package.json — electron-builder config hardened so the HTML
+    cannot silently go missing again: added "extraResources" copying
+    app church.html, bibles/, assets/, config/ and auth/ into resources/
+    (where main.js candidate #1 looks), and added bibles/ to the asar
+    "files" list as well.
+F4. The page itself is now the VERIFIED restored-v1 HTML (the line with the
+    bundled Bible), not the divergent copy — see Part 3. The stale nested
+    "app church.zip" bundle was dropped from this package.
+F5. package-windows.ps1 — the loose-bundle staging list now also includes
+    the auth/ folder and AUTH-SETUP.txt.
+
+--------------------------------------------------------------------------------
+PART 2 — NEW: SIGN UP / LOG IN (Firebase Auth) — see AUTH-SETUP.txt
+--------------------------------------------------------------------------------
+- On launch (main window only — HDMI output windows are never gated), a
+  branded auth screen appears first: church logo (assets/grace-mercy-logo.png),
+  "App Church / Grace & Mercy Haitian Baptist Church of Tampa", Email and
+  Password fields, and two buttons: "Log In" and "Sign Up".
+- Backend: REAL Firebase Authentication (web SDK v10.12.2, loaded from
+  Google's CDN). Sign Up creates the account and sends Firebase's email
+  verification; the app then shows a verification panel ("I've verified —
+  Continue" + "Resend verification email") and only enters after
+  emailVerified is true. Log In requires the same verified account, so the
+  same email + password works on any PC with the same config.
+- The session persists on the device (Firebase LOCAL persistence), and a
+  "Log Out" button appears at the top-right of the main UI after sign-in.
+- Files: config/auth-config.js (window.AUTH_CONFIG — PLACEHOLDER values),
+  auth/auth.js (the gate), auth overlay markup in app church.html,
+  AUTH-SETUP.txt (exact 8-step Firebase setup for the tech team).
+- HONEST STATE: until the church pastes its real Firebase keys into
+  config/auth-config.js, the screen shows a clear "SETUP NEEDED" notice and
+  the buttons are disabled. Nothing is faked; no local-only accounts; no
+  password is stored by the app. A clearly-labeled "Continue without
+  account (setup mode)" link appears ONLY while keys are placeholders (or
+  if the Firebase SDK cannot load, e.g. no internet) so the team can test
+  screens — it creates nothing and disappears from normal use after setup.
+
+--------------------------------------------------------------------------------
+PART 3 — PRESERVED VERIFIED FEATURES (from restored-v1, commit ddc8aa0)
+--------------------------------------------------------------------------------
+- Full bundled bilingual Bible: bibles/bible-data.js (31,216 rows —
+  31,170 French LSG 1910 verses + 31,102 English KJV verses), French white
+  on top / English white directly below in preview and projected output.
+- Bible panel: Old/Ancien + New/Nouveau Testament radio filter, two-column
+  book -> chapter -> verse selector, independently scrollable chapters/
+  verses grid (overflow-y:auto, min-height:0).
+- One click on a verse updates Live Preview AND the mirrored HDMI output.
+- Top section: exactly two wide 16:9 tiles — Camera Feed (left) and
+  Live Preview (right). Staging deck and LIVE / PROGRAM panel stay removed.
+- Songs, Bible, Themes tabs and Platforms / Devices / Displays (OAuth,
+  camera/mic, diagnostics) all intact.
+
+FILES CHANGED / ADDED IN THIS BUILD
+-----------------------------------
+- app church.html            (verified v1 page + auth gate markup + 2 script tags)
+- docs/app church.html       (same, logo path adjusted to docs/assets)
+- desktop/main.js            (F1 + F2: path resolution + visible load errors)
+- desktop/package.json       (F3: extraResources + bibles in files)
+- package-windows.ps1        (F5: staging list)
+- config/auth-config.js      (NEW — placeholder Firebase config)
+- auth/auth.js               (NEW — Firebase auth gate)
+- AUTH-SETUP.txt             (NEW — Firebase setup steps)
+- CHANGES.txt                (this file)
+- (removed from package: the stale nested "app church.zip")
+
+VERIFICATION (Linux VM — the Windows .exe itself cannot run here)
+-----------------------------------------------------------------
+- node tests/run-all-tests.js: 21 passed, 0 failed.
+- node --check passes for desktop/main.js, auth/auth.js, config/auth-config.js,
+  bibles/bible-data.js and every inline script in app church.html.
+- Headless DOM smoke test (jsdom): the page loads with no uncaught startup
+  exception; auth gate, Bible panel, Camera Feed and Live Preview elements
+  all present; with placeholder keys the gate correctly shows SETUP NEEDED.
+- Final on-Windows launch check (double-click the exe / launcher on the
+  church laptop) still needs one human confirmation on a real Windows 11 PC.
+
+NO GITHUB PUSH was performed for this build.
+================================================================================
+
+================================================================================
+UPDATE — AUTH BUTTON FIX + NSIS INSTALLER CONFIG (2026-12-23, later round)
+================================================================================
+
+PART A — WHY "LOG IN" / "SIGN UP" DID NOTHING, AND THE FIX
+--------------------------------------------------------------------------------
+Cause: config/auth-config.js still held PASTE_... placeholder values, and
+the old auth/auth.js treated that state by setting loginBtn.disabled = true
+and signupBtn.disabled = true (and the same in its SDK-load-failure path).
+Disabled buttons fire no click events at all, so clicking produced literally
+zero feedback. The only way in was the "Continue without account (setup
+mode)" link.
+
+Fix (auth/auth.js rewritten):
+- The setup-mode bypass link is REMOVED — the #auth-skip element is deleted
+  from app church.html (and docs/app church.html) and all skip handling is
+  gone from auth.js. The app always opens on the Log In / Sign Up screen
+  with the church logo; the only way in is a verified Firebase account.
+- Buttons are NEVER disabled now. Click handlers are attached at startup,
+  before/independent of the Firebase SDK load:
+  * validateFields() runs first on every click — empty email, malformed
+    email, or empty password shows a visible red error in #auth-msg.
+  * ensureAuth() lazily loads Firebase (v10.12.2) exactly once. With
+    placeholder/invalid config it rejects with code app/not-configured and
+    the click shows: "Sign-in is not configured yet — the church Firebase
+    keys must be pasted into config/auth-config.js (see AUTH-SETUP.txt)…"
+  * With a valid config, Log In calls signInWithEmailAndPassword and
+    requires emailVerified; Sign Up calls createUserWithEmailAndPassword +
+    sendEmailVerification, then shows the verification panel.
+  * friendlyError() maps Firebase codes to plain on-screen messages:
+    auth/invalid-credential, auth/wrong-password, auth/user-not-found,
+    auth/email-already-in-use, auth/weak-password, auth/invalid-email,
+    auth/missing-password, auth/too-many-requests,
+    auth/network-request-failed, auth/operation-not-allowed,
+    auth/invalid-api-key, auth/user-disabled. SDK load failure also lands
+    in #auth-msg (with retry allowed on the next click). Nothing fails
+    silently.
+  * Verification panel: Firebase Email/Password verification is a LINK in
+    an email (Firebase has no 6-digit code for this flow). The panel's
+    "I've verified — Continue" button reloads the user and only enters the
+    app when emailVerified is true; "Resend verification email" re-sends.
+  * Persistence: setPersistence(browserLocalPersistence) — the session
+    survives restarts on the same PC. Log Out button appears after sign-in.
+  * Enter key in the password field triggers Log In.
+  * Output/HDMI windows (?view=...) remain ungated, as before.
+
+Verification (headless jsdom harness, 21 checks, all PASS):
+  gate visible on launch with logo; buttons enabled; no auth-skip element;
+  click Log In with empty fields -> "Please type your email address.";
+  click Log In / Sign Up with filled fields + placeholder config ->
+  visible "Sign-in is not configured yet…" error; bad email format ->
+  visible error; zero uncaught exceptions; output view ungated.
+
+PART B — STARTUP / ASSETS / LAYOUT RE-AUDIT
+--------------------------------------------------------------------------------
+- desktop/main.js resolves the UI via path.join candidates (resourcesPath,
+  __dirname, one level up, beside the exe, cwd). Grep for hardcoded
+  drive-letter paths (X:\) across main.js, preload.js, oauth-manager.js,
+  auth.js, auth-config.js and app church.html: 0 hits.
+- DOM audit: 126 getElementById/$ targets in the page scripts + 10 in
+  auth.js — every one exists in the HTML (161 ids present). 0 missing.
+- bibles/bible-data.js loads at startup: 31,216 rows (31,170 FR LSG 1910
+  texts, 31,102 EN KJV texts). Spot checks via the data itself:
+  Genesis 1:1 FR "Au commencement, Dieu créa les cieux et la terre." /
+  EN "In the beginning God created the heaven and the earth.";
+  John 3:16 verified in both languages.
+- Layout: exactly two top tiles (.monitors-2, .monitor-screen
+  aspect-ratio: 16 / 9): CAMERA FEED (left) + LIVE PREVIEW (right).
+  Bible renderer forces #ffffff for French (top) and English (below) on
+  Bible slides. deck-grid / deck-wrap / slide-tile / LIVE / PROGRAM /
+  monitors-3 / live-card: 0 hits — staging and Live Program stay deleted.
+- node tests/run-all-tests.js: 21 passed, 0 failed.
+
+PART C — electron-builder NSIS INSTALLER CONFIG (desktop/package.json)
+--------------------------------------------------------------------------------
+- appId: org.graceandmercy.tampa.appchurch (unchanged; matches
+  app.setAppUserModelId in main.js). productName: "App Church".
+- win.target: ["nsis"] only (portable target removed).
+  win.artifactName: "App-Church-Setup-v${version}.${ext}" with version
+  2.0.0 -> the installer file is exactly "App-Church-Setup-v2.0.0.exe".
+  win.icon: ../assets/app-church.ico.
+- nsis: oneClick false, allowToChangeInstallationDirectory true,
+  createDesktopShortcut true, createStartMenuShortcut true, installer and
+  uninstaller icons set — a standard install with Start Menu + Desktop
+  shortcuts, an Installed-apps entry and a working uninstaller.
+- build.files now also packages auth/ and AUTH-SETUP.txt (they were only
+  in extraResources before); extraResources also carries AUTH-SETUP.txt.
+  The packaged app therefore contains the HTML, bibles/, assets/,
+  config/, auth/ and AUTH-SETUP.txt — the original black-screen cause
+  (missing page in the package) cannot recur through this config.
+- npm script "dist:win" is now "electron-builder --win nsis".
+- BUILD ATTEMPT RESULT (this Linux VM, 2026-12-23): electron-builder was
+  run for real, five attempts. It downloads Electron 35.7.5 and packages
+  the app fine, but completing a Windows installer on Linux needs Wine
+  for the executable icon/version stamping (rcedit) step. Wine 9.0 and
+  wine32 were eventually installed, but this VM's sandbox kills Wine's
+  loader with a "Bad system call" (SIGSYS) — even "wine --version" dies
+  (exit 159) — so electron-builder stops with its exact error:
+  "wine is required, please see
+  https://electron.build/multi-platform-build#linux". A build that
+  skipped the stamping step produced only a 345,871-byte NSIS stub —
+  an INCOMPLETE artifact that was discarded; NO working installer exe
+  is claimed from this VM.
+  To produce the installer: on the Windows 11 PC, open desktop/ in a
+  terminal and run "npm install" once, then "npm run dist:win" — Windows
+  needs no Wine and the installer lands in dist/ with the exact name
+  App-Church-Setup-v2.0.0.exe.
+
+FILES CHANGED IN THIS UPDATE
+-----------------------------------
+- auth/auth.js            (rewritten: live buttons, visible errors, no bypass)
+- app church.html         (#auth-skip removed; notice text corrected)
+- docs/app church.html    (same)
+- config/auth-config.js   (comment corrected — buttons are not disabled)
+- AUTH-SETUP.txt          ("setup aid" section replaced with NO BYPASS)
+- desktop/package.json    (NSIS-only installer config, artifact name, files)
+- CHANGES.txt             (this update)
+================================================================================
+
+ADDENDUM (2026-12-23) — REAL FIREBASE KEYS WIRED
+--------------------------------------------------------------------------------
+The church's Firebase project "App-Church" (app-church-fa1f5, Email/Password
+enabled, Spark free plan, Web app registered) now exists, and its real Web
+App config values are pasted into config/auth-config.js — no PASTE_...
+placeholders remain. On launch the auth screen opens straight into the
+working Log In / Sign Up form (no SIGN-IN NOT CONFIGURED notice), buttons
+live, error mapping as described in Part A. AUTH-SETUP.txt is marked DONE
+and kept for future reference. A true end-to-end login test still requires
+running the app on a real PC with internet: the Firebase SDK loads from
+Google's CDN at runtime, which the headless test sandbox cannot do — the
+sandbox verifies the gate, the config detection, field validation and
+that every failure path shows a visible message instead of failing
+silently (jsdom harness: 19/19 + output view 2/2 with the real config).
+================================================================================
+
+PART 5 — CLOUD SYNC (Firestore + Cloud Storage), added 2026-12-23
+--------------------------------------------------------------------------------
+New file sync/cloud-sync.js (loaded after auth/auth.js in both HTML
+copies), using the same Firebase web SDK pattern (v10.12.2 CDN modules:
+firebase-firestore, firebase-storage) for project app-church-fa1f5.
+
+Data model found in the app: GM_DB (IndexedDB "grace-mercy-church-db" +
+localStorage fallback) KV keys written by saveAll()/savePrefs() —
+"songs", "verses" (user-imported only; bundled Bible excluded by the
+app itself), "customThemes", "prefs", plus a "media" object store of
+{ id, name, mime, blob } assets.
+
+Sync design (keyed to the signed-in UID):
+- Firestore: users/{uid}/data/songs|verses|customThemes ({items}) and
+  .../prefs ({value}); media metadata at users/{uid}/files/{id}.
+- Storage: media bytes at users/{uid}/files/{id}/{fileName}.
+- On sign-in: pull + merge (arrays union by id or reference+language,
+  cloud wins conflicts; prefs shallow-merge, cloud wins); empty cloud +
+  non-empty local = first-sync seed upload; a pull that changed local
+  data writes through GM_DB and reloads the app once (session-flag
+  guarded) so all screens pick it up; missing media files download,
+  missing cloud files upload.
+- On change: GM_DB.setKV/putMedia/deleteMedia are wrapped transparently;
+  KV changes debounce-push after 2.5 s; media deletes also delete the
+  cloud copy (reconcile never deletes cloud data just because a device
+  lacks a file — a fresh laptop cannot wipe the cloud).
+- Deliberately NOT synced: the "accounts" KV key (streaming-platform
+  OAuth state; tokens are Windows-DPAPI device-bound and must not leave
+  the device).
+- Offline-first: all cloud calls in try/catch; a non-modal status pill
+  (#cloud-sync-status, bottom-left) shows syncing/synced/offline-error;
+  retries on next change, on the "online" event, and on next sign-in.
+  Output (?view=) windows skip sync (SyncBus mirroring unchanged).
+- Security rules added at project root: firestore.rules and
+  storage.rules with strict per-user access to users/{uid} subtrees
+  (same rules as set in the Firebase Console).
+- Packaging: sync/ added to desktop/package.json build.files AND
+  extraResources, and to the package-windows.ps1 staging list (with
+  firestore.rules + storage.rules).
+- Verification (headless jsdom, real config): 24/24 checks — sync module
+  loads, status pill present and reports the sandbox's unreachable-
+  Firebase state ("unavailable offline — local data still works"),
+  GM_CLOUD_SYNC API exposed with keys [songs, verses, customThemes,
+  prefs], wrapped GM_DB writers still work, zero uncaught exceptions.
+  A live Firestore/Storage round-trip can only be verified by running
+  the app signed-in on a real PC (the sandbox cannot load the Firebase
+  CDN modules).
+================================================================================
+
+PART 5 AMENDMENT (2026-12-23, later same day) — FIRESTORE-ONLY DECISION
+--------------------------------------------------------------------------------
+Decision (Dodava, 2026-12-23 22:38 EST): no money, no card — Firebase
+Cloud Storage requires the paid Blaze billing plan, so Storage is OFF
+the table. Cloud sync is Firestore ONLY (database live: nam5, production
+mode, per-user rules published for users/{uid} only). No part of the app
+imports or calls Firebase Storage, and nothing in the app prompts for a
+billing upgrade.
+
+Changes to sync/cloud-sync.js:
+- firebase-storage import and every Storage call REMOVED (verified by
+  grep: getStorage / uploadBytes / deleteObject / getBlob = 0 hits; the
+  only "firebase-storage" strings left are comments saying it is never
+  imported, and why).
+- Media sync is now metadata-only to Firestore users/{uid}/files/{id}
+  ({ id, name, type, size, updatedAt, restoreMode, note }). File bytes
+  stay LOCAL on the PC.
+- Small-file restore workaround: files under ~700 KB also store their
+  bytes in the same Firestore doc as base64 (field dataBase64,
+  restoreMode "firestore-base64") and restore on a new device; if a
+  setDoc still fails on size, the module retries metadata-only.
+  Larger files are restoreMode "local-only" with a plain-language note
+  in the metadata. The ~700 KB threshold keeps the base64 doc under
+  Firestore's 1 MB per-document cap.
+- Media deletion now deletes only the Firestore metadata doc.
+- Everything else from Part 5 is unchanged: users/{uid}/data/{key} sync
+  for songs/verses/customThemes/prefs, pull-merge + first-sync seed,
+  debounced push via wrapped GM_DB writers, offline-safe status pill,
+  output windows excluded, "accounts" key still never synced.
+- storage.rules stays in the repo, re-headed as DOCUMENTATION ONLY /
+  FOR THE FUTURE. firestore.rules unchanged.
+- AUTH-SETUP.txt cloud section rewritten to state plainly: Storage
+  requires a paid billing plan, it is intentionally NOT used, sync is
+  Firestore-only and free.
+================================================================================

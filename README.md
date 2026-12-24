@@ -8,8 +8,16 @@ A sleek, dark obsidian, **offline-first Windows 11 church production & livestrea
 
 ## Quick Launch (Windows 11)
 
-1. Extract **`app church.zip`** into any folder (e.g., `Documents\AppChurch\`).
-2. Double-click **`Launch App Church.cmd`** (or **`app church.exe`** once built via `package-windows.ps1` or GitHub Releases).
+App Church is a **real standalone Electron desktop app** — it never opens in Microsoft Edge or any web browser.
+
+**Recommended (installer):**
+1. Build the installer once (see `desktop\` commands below) or get **`App-Church-Setup-v2.0.0.exe`** from the v2.0.0 GitHub Release.
+2. Run the Setup `.exe` — it installs **App Church** with Desktop + Start Menu shortcuts using the official Grace & Mercy icon (`assets/app-church.ico`). Pin it to the taskbar and it keeps the App Church icon.
+3. Open **App Church** from the Start Menu or Desktop like any Windows app. Uninstall anytime via **Settings → Apps → Installed apps**.
+
+**From the extracted zip (developer/portable):**
+1. Extract **`App-Church-v2.0.0.zip`** into any folder (e.g., `Documents\AppChurch\`).
+2. Double-click **`Launch App Church.cmd`** — it starts the Electron app only (the packaged `app church.exe` if present, otherwise the Electron project in `desktop\`). If no Electron runtime exists yet, it prints the exact build commands instead of opening a browser.
 3. Run **`Create Desktop Shortcut.ps1`** in PowerShell to place the **official circular Grace & Mercy G†M logo icon (`assets/app-church.ico`)** on your Windows 11 Desktop & Taskbar!
 
 ---
@@ -75,7 +83,7 @@ git add -A; git commit -m "Release v1.0.1"; git tag v1.0.1; git push origin main
 ```text
 app-church/
 ├── app church.html              # Single-file offline desktop UI (obsidian broadcast studio)
-├── Launch App Church.cmd        # Native frameless Edge/Chrome App-Mode launcher (or .exe)
+├── Launch App Church.cmd        # Electron-only launcher (starts the desktop app; never opens a browser)
 ├── Create Desktop Shortcut.ps1  # Binds official Grace & Mercy .ico to Windows Desktop
 ├── package-windows.ps1          # One-command Electron app church.exe + app church.zip builder
 ├── assets/

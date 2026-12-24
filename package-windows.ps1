@@ -1,4 +1,4 @@
-﻿# Single-Command Windows 11 Packager for App Church
+# Single-Command Windows 11 Packager for App Church
 # Builds standalone Electron `app church.exe` (with official Grace & Mercy .ico)
 # and packages everything cleanly into `app church.zip`.
 $ErrorActionPreference = "Stop"
@@ -37,7 +37,7 @@ foreach ($item in @("app church.html","Launch App Church.cmd","Create Desktop Sh
     $src = Join-Path $root $item
     if (Test-Path $src) { Copy-Item -Recurse -Force $src (Join-Path $stage $item) }
 }
-$builtExe = Get-ChildItem -Path (Join-Path $root "dist") -Filter "*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+$builtExe = Get-ChildItem -Path (Join-Path $desktop "dist") -Filter "*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($builtExe) {
     Copy-Item -Force $builtExe.FullName (Join-Path $stage "app church.exe")
 }

@@ -1,27 +1,50 @@
 @echo off
-title App Church — Grace and Mercy Haitian Baptist Church of Tampa
+title App Church - Grace and Mercy Haitian Baptist Church of Tampa
 set "APP_DIR=%~dp0"
-set "HTML_FILE=%APP_DIR%app church.html"
 
-rem If compiled Electron app church.exe is present, launch it directly!
+rem ============================================================
+rem  App Church is a REAL standalone Electron desktop app.
+rem  This launcher ONLY starts the Electron app.
+rem  It will NEVER open a web browser to run App Church.
+rem ============================================================
+
+rem 1) Packaged Electron app sitting next to this script
+rem    (bundle produced by package-windows.ps1)
 if exist "%APP_DIR%app church.exe" (
     start "" "%APP_DIR%app church.exe"
     exit /b 0
 )
-if exist "%APP_DIR%dist\app church.exe" (
-    start "" "%APP_DIR%dist\app church.exe"
+
+rem 2) electron-builder unpacked output
+rem    (after building in desktop\ with: npm run dist:win)
+if exist "%APP_DIR%desktop\dist\win-unpacked\App Church.exe" (
+    start "" "%APP_DIR%desktop\dist\win-unpacked\App Church.exe"
     exit /b 0
 )
 
-rem Otherwise launch immediately in standalone frameless Edge/Chrome App Mode
-set "EDGE=C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
-set "CHROME=C:\Program Files\Google\Chrome\Application\chrome.exe"
-if exist "%EDGE%" (
-    start "" "%EDGE%" --app="file:///%HTML_FILE:\=/%" --window-size=1460,870 --allow-file-access-from-files
+rem 3) Run the Electron project in desktop\ with its own bundled
+rem    Electron runtime (requires one "npm install" in desktop\)
+set "ELECTRON_EXE=%APP_DIR%desktop\node_modules\electron\dist\electron.exe"
+if exist "%ELECTRON_EXE%" (
+    start "" /D "%APP_DIR%desktop" "%ELECTRON_EXE%" .
     exit /b 0
 )
-if exist "%CHROME%" (
-    start "" "%CHROME%" --app="file:///%HTML_FILE:\=/%" --window-size=1460,870 --allow-file-access-from-files
-    exit /b 0
-)
-start "" "%HTML_FILE%"
+
+rem No Electron runtime found on this machine yet.
+rem Print the exact fix - and NEVER fall back to a browser.
+echo.
+echo  App Church is a Windows desktop app (Electron).
+echo  It does not run in a web browser, so nothing was opened.
+echo.
+echo  OPTION A - Recommended: install the app once with
+echo      App-Church-Setup-v2.0.0.exe
+echo  then open "App Church" from the Start Menu or Desktop.
+echo.
+echo  OPTION B - From this folder, build the runtime once:
+echo      cd desktop
+echo      npm install
+echo      npm run dist:win
+echo  then double-click this launcher again.
+echo.
+pause
+exit /b 1
