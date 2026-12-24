@@ -15,9 +15,16 @@
  * safeStorage), and the account/channel name is fetched from the provider
  * when it offers a profile endpoint.
  *
- * If the platform's Client ID is missing or still a placeholder, the flow
- * stops BEFORE opening any browser page and reports reason 'setup_needed'
- * so the UI can show a clear "add the church's Client ID" message.
+ * If the platform's Client ID is missing or still a placeholder, the raw
+ * OAuth flow (startOAuthFlow) stops BEFORE opening any provider page and
+ * reports reason 'setup_needed'. The Connect entry point the app actually
+ * calls (startConnect) never dead-ends there: for an unconfigured platform
+ * it opens the platform's official developer console in the browser (where
+ * the church creates the free app / Client ID) and reports 'setup_needed'
+ * so the UI can show its in-app Client ID field; the ID is saved through
+ * saveClientId into the app's own config store (userData) — no manual
+ * config-file editing, no stream keys, ever. A platform is marked
+ * connected ONLY after a real OAuth callback succeeds.
  */
 const http = require('http');
 const crypto = require('crypto');
@@ -29,7 +36,7 @@ const path = require('path');
 let _electron = {};
 try { _electron = require('electron'); } catch (e) { _electron = {}; }
 const app = _electron.app || { getPath: () => process.cwd() };
-const shell = _electron.shell || { openExternal: async () => false };
+let shell = _electron.shell || { openExternal: async () => false };
 const safeStorage = _electron.safeStorage || null;
 
 const OAUTH_PROVIDERS = {
@@ -85,6 +92,18 @@ const OAUTH_PROVIDERS = {
   }
 };
 
+// Official developer / app-registration pages. When a platform has no real
+// church Client ID yet, clicking Connect opens THIS page in the default
+// browser (so the church can create the free app and copy its Client ID)
+// instead of dead-ending in an in-app menu.
+const DEV_CONSOLE_URLS = {
+  youtube: 'https://console.cloud.google.com/apis/credentials',
+  facebook: 'https://developers.facebook.com/apps/',
+  instagram: 'https://developers.facebook.com/apps/',
+  twitch: 'https://dev.twitch.tv/console/apps',
+  tiktok: 'https://developers.tiktok.com/'
+};
+
 // A Client ID counts as NOT configured when it is empty or still an obvious
 // placeholder copied from the example file / docs.
 function isPlaceholderClientId(v) {
@@ -109,12 +128,46 @@ function getConfigPaths() {
 }
 
 function loadOAuthConfig() {
+  // Merge every config source in path order, per platform: later sources
+  // override earlier ones, so the app's own saved config (userData — where
+  // saveClientId writes) always wins over any shipped/cwd config file.
+  const merged = {};
   for (const p of getConfigPaths()) {
     try {
-      if (fs.existsSync(p)) return JSON.parse(fs.readFileSync(p, 'utf8'));
+      if (!fs.existsSync(p)) continue;
+      const j = JSON.parse(fs.readFileSync(p, 'utf8'));
+      if (!j || typeof j !== 'object') continue;
+      for (const pid of Object.keys(j)) {
+        if (j[pid] && typeof j[pid] === 'object') {
+          merged[pid] = Object.assign({}, merged[pid], j[pid]);
+        }
+      }
     } catch (e) {}
   }
-  return {};
+  return merged;
+}
+
+function getUserConfigPath() {
+  return path.join(app.getPath('userData'), 'oauth-config.json');
+}
+
+// Save a church Client ID for one platform into the app's own config store
+// (userData/oauth-config.json, merged over any existing config). This is
+// what the in-app "Client ID" field + Save button calls through the native
+// bridge — the user never edits a config file by hand. Placeholder-looking
+// values are refused: a fake ID must never flip a platform to "configured".
+function saveClientId(pid, clientId) {
+  if (!OAUTH_PROVIDERS[pid]) return { ok: false, message: 'Unknown platform: ' + pid };
+  const id = String(clientId || '').trim();
+  if (isPlaceholderClientId(id)) {
+    return { ok: false, message: 'That does not look like a real Client ID yet — copy the full ID from the developer page.' };
+  }
+  const cfg = loadOAuthConfig() || {};
+  cfg[pid] = Object.assign({}, cfg[pid], { clientId: id });
+  const f = getUserConfigPath();
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, JSON.stringify(cfg, null, 2), 'utf8');
+  return { ok: true, configured: !isPlaceholderClientId(((loadOAuthConfig() || {})[pid] || {}).clientId) };
 }
 
 // Per-platform configuration state: is a real (non-placeholder) church
@@ -361,4 +414,41 @@ function startOAuthFlow(pid) {
   });
 }
 
-module.exports = { OAUTH_PROVIDERS, getStatus, getConfigStatus, isPlaceholderClientId, connectPreflight, startOAuthFlow, disconnect };
+// The Connect entry point the app calls (gm:oauth-connect). It NEVER
+// dead-ends in an internal menu:
+//  - Configured platform (real church Client ID saved): runs the real
+//    browser OAuth flow — the provider's official authorize page opens in
+//    the default browser via shell.openExternal (startOAuthFlow).
+//  - Unconfigured platform (Client ID missing/placeholder): STILL opens
+//    the browser immediately, to the platform's official developer console
+//    (DEV_CONSOLE_URLS) where the church creates the free app / Client ID,
+//    and resolves with reason 'setup_needed' + the exact guidance text so
+//    the renderer opens its in-app Client ID field for that platform.
+// Nothing is ever marked connected here — that happens only inside
+// startOAuthFlow after a real callback + token exchange succeeds.
+async function startConnect(pid) {
+  const prov = OAUTH_PROVIDERS[pid];
+  if (!prov) throw new Error('Unknown platform: ' + pid);
+  const pre = connectPreflight(pid);
+  if (!pre.blocked) return startOAuthFlow(pid);
+  const devConsoleUrl = DEV_CONSOLE_URLS[pid] || '';
+  let opened = false;
+  if (devConsoleUrl) {
+    try { opened = !!(await shell.openExternal(devConsoleUrl)); } catch (e) { opened = false; }
+  }
+  return {
+    connected: false,
+    reason: 'setup_needed',
+    devConsoleUrl,
+    devConsoleOpened: opened,
+    message: 'Browser opened: create the free app ID there, paste it here once.'
+  };
+}
+
+module.exports = {
+  OAUTH_PROVIDERS, DEV_CONSOLE_URLS, getStatus, getConfigStatus, isPlaceholderClientId,
+  connectPreflight, startOAuthFlow, startConnect, saveClientId, getUserConfigPath, disconnect,
+  // Test hook: lets the QA suite substitute a recording shell to prove which
+  // URL Connect opens for configured vs unconfigured platforms.
+  setShellForTests: (s) => { if (s && typeof s.openExternal === 'function') shell = s; }
+};

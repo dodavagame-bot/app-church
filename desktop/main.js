@@ -144,7 +144,11 @@ ipcMain.handle('gm:list-displays', () => screen.getAllDisplays().map(d => ({
 })));
 
 // IPC: OAuth 2.0 loopback login & DPAPI encrypted status
-ipcMain.handle('gm:oauth-connect', (_ev, pid) => oauth.startOAuthFlow(pid));
+// Connect routes through oauth.startConnect: configured platforms open the
+// provider's OAuth page in the default browser; unconfigured platforms open
+// the platform's developer console in the browser (never an in-app dead end).
+ipcMain.handle('gm:oauth-connect', (_ev, pid) => oauth.startConnect(pid));
+ipcMain.handle('gm:oauth-save-client-id', (_ev, pid, clientId) => oauth.saveClientId(pid, clientId));
 ipcMain.handle('gm:oauth-disconnect', (_ev, pid) => oauth.disconnect(pid));
 ipcMain.handle('gm:oauth-status', () => oauth.getStatus());
 
@@ -189,7 +193,7 @@ const UPDATER_MESSAGES = {
   offline: 'Update check failed — you appear to be offline. Connect this PC to the internet, then tap Retry.',
   rateLimited: 'GitHub is rate-limiting update checks right now (too many requests). Please wait a few minutes, then tap Retry.',
   noRelease: 'No published release was found on GitHub yet, so there is nothing to update to. Please try again later.',
-  notInstalled: 'Automatic updates are available in the installed app. This copy is running unpacked (portable/dev), so please install App Church with App-Church-Setup-v2.0.1.exe to enable one-click updates.'
+  notInstalled: 'Automatic updates are available in the installed app. This copy is running unpacked (portable/dev), so please install App Church with App-Church-Setup-v2.0.2.exe to enable one-click updates.'
 };
 
 // Map raw electron-updater/network errors to clear, distinct human messages.
