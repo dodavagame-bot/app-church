@@ -6,12 +6,31 @@
  * ZERO hardcoded secrets, ZERO fake tokens.
  * To enable one-click automated OAuth token exchange, register your church's
  * Developer Client IDs in config/oauth-config.json (see oauth-config.example.json).
+ *
+ * Connect flow (per platform): clicking Connect opens the provider's OWN
+ * authorization page in the system browser — a clean sign-in, never an
+ * assumed existing session. The provider redirects back to the loopback
+ * callback (http://127.0.0.1:<port>/oauth/callback), the code is exchanged
+ * for tokens, the tokens are stored encrypted (Windows DPAPI via
+ * safeStorage), and the account/channel name is fetched from the provider
+ * when it offers a profile endpoint.
+ *
+ * If the platform's Client ID is missing or still a placeholder, the flow
+ * stops BEFORE opening any browser page and reports reason 'setup_needed'
+ * so the UI can show a clear "add the church's Client ID" message.
  */
 const http = require('http');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { app, shell, safeStorage } = require('electron');
+
+// Electron is only present inside the desktop app. The guarded require lets
+// this module also load in plain Node (tests, tooling) with safe fallbacks.
+let _electron = {};
+try { _electron = require('electron'); } catch (e) { _electron = {}; }
+const app = _electron.app || { getPath: () => process.cwd() };
+const shell = _electron.shell || { openExternal: async () => false };
+const safeStorage = _electron.safeStorage || null;
 
 const OAUTH_PROVIDERS = {
   youtube: {
@@ -19,6 +38,8 @@ const OAUTH_PROVIDERS = {
     authUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
     tokenUrl: 'https://oauth2.googleapis.com/token',
     scope: 'https://www.googleapis.com/auth/youtube https://www.googleapis.com/auth/youtube.force-ssl',
+    pkce: true,
+    profileUrl: 'https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true',
     loginFallback: 'https://studio.youtube.com/channel/UC/livestreaming',
     note: 'Register a Google Cloud Desktop OAuth Client ID (YouTube Data API v3) in config/oauth-config.json for automatic broadcast creation & token refresh.'
   },
@@ -27,6 +48,8 @@ const OAUTH_PROVIDERS = {
     authUrl: 'https://www.facebook.com/v19.0/dialog/oauth',
     tokenUrl: 'https://graph.facebook.com/v19.0/oauth/access_token',
     scope: 'public_profile,publish_video,pages_show_list',
+    pkce: false,
+    profileUrl: 'https://graph.facebook.com/v19.0/me?fields=name',
     loginFallback: 'https://www.facebook.com/live/producer/',
     note: 'Register a Meta App ID with Live Video / publish_video permission in config/oauth-config.json.'
   },
@@ -35,6 +58,8 @@ const OAUTH_PROVIDERS = {
     authUrl: 'https://id.twitch.tv/oauth2/authorize',
     tokenUrl: 'https://id.twitch.tv/oauth2/token',
     scope: 'channel:read:stream_key user:read:email',
+    pkce: true,
+    profileUrl: 'https://api.twitch.tv/helix/users',
     loginFallback: 'https://dashboard.twitch.tv/',
     note: 'Register a Twitch Developer Application Client ID in config/oauth-config.json (Redirect: http://127.0.0.1:48123/oauth/callback).'
   },
@@ -43,6 +68,8 @@ const OAUTH_PROVIDERS = {
     authUrl: 'https://api.instagram.com/oauth/authorize',
     tokenUrl: 'https://api.instagram.com/oauth/access_token',
     scope: 'user_profile,user_media',
+    pkce: false,
+    profileUrl: '',
     loginFallback: 'https://www.instagram.com/',
     note: 'Instagram Live RTMP requires an eligible Business/Creator account through Meta Instagram Live Producer.'
   },
@@ -51,10 +78,23 @@ const OAUTH_PROVIDERS = {
     authUrl: 'https://www.tiktok.com/v2/auth/authorize/',
     tokenUrl: 'https://open.tiktokapis.com/v2/oauth/token/',
     scope: 'user.info.basic',
+    pkce: false,
+    profileUrl: '',
     loginFallback: 'https://livecenter.tiktok.com/',
     note: 'TikTok LIVE ingest requires an approved Creator/LIVE Studio account & TikTok Developer Client Key.'
   }
 };
+
+// A Client ID counts as NOT configured when it is empty or still an obvious
+// placeholder copied from the example file / docs.
+function isPlaceholderClientId(v) {
+  if (v === undefined || v === null) return true;
+  const s = String(v).trim();
+  if (!s) return true;
+  if (/^(your|xxx+|todo|tbd|placeholder|changeme|change-me|example|sample|test|none|null|client[_-]?id|app[_-]?id)/i.test(s)) return true;
+  if (/your[-_ ]|placeholder|change[-_ ]?me/i.test(s)) return true;
+  return false;
+}
 
 function getTokenFilePath() {
   return path.join(app.getPath('userData'), 'oauth-tokens.enc');
@@ -75,6 +115,18 @@ function loadOAuthConfig() {
     } catch (e) {}
   }
   return {};
+}
+
+// Per-platform configuration state: is a real (non-placeholder) church
+// Client ID present in config/oauth-config.json?
+function getConfigStatus() {
+  const cfg = loadOAuthConfig() || {};
+  const out = {};
+  for (const pid of Object.keys(OAUTH_PROVIDERS)) {
+    const c = cfg[pid] || {};
+    out[pid] = { configured: !isPlaceholderClientId(c.clientId) };
+  }
+  return out;
 }
 
 function loadEncryptedTokens() {
@@ -104,10 +156,15 @@ function saveEncryptedTokens(map) {
 
 function getStatus() {
   const tokens = loadEncryptedTokens();
+  const cfgStatus = getConfigStatus();
   const out = {};
   for (const pid of Object.keys(OAUTH_PROVIDERS)) {
     const t = tokens[pid];
-    out[pid] = t ? { connected: true, handle: t.handle || OAUTH_PROVIDERS[pid].name, mode: 'oauth-dpapi', ts: t.ts } : { connected: false };
+    if (t) {
+      out[pid] = { connected: true, handle: t.handle || OAUTH_PROVIDERS[pid].name, mode: 'oauth-dpapi', ts: t.ts };
+    } else {
+      out[pid] = { connected: false, setupNeeded: !cfgStatus[pid].configured };
+    }
   }
   return out;
 }
@@ -119,18 +176,58 @@ function disconnect(pid) {
   return { ok: true };
 }
 
-function startOAuthFlow(pid) {
+// Best-effort account/channel name lookup after a successful token exchange.
+// Returns '' when the provider offers no profile endpoint or the call fails;
+// the caller then falls back to the configured default handle.
+async function fetchProfileName(pid, prov, accessToken, clientId) {
+  if (!prov.profileUrl || !accessToken) return '';
+  try {
+    const headers = { Authorization: 'Bearer ' + accessToken };
+    if (pid === 'twitch' && clientId) headers['Client-Id'] = clientId;
+    const r = await fetch(prov.profileUrl, { headers });
+    if (!r.ok) return '';
+    const j = await r.json();
+    if (pid === 'youtube') {
+      const item = j && j.items && j.items[0];
+      return (item && item.snippet && item.snippet.title) || '';
+    }
+    if (pid === 'facebook') return j.name || '';
+    if (pid === 'twitch') {
+      const u = j && j.data && j.data[0];
+      return (u && (u.display_name || u.login)) || '';
+    }
+    return '';
+  } catch (e) {
+    return '';
+  }
+}
+
+// Synchronous preflight for a Connect attempt. When the platform's Client
+// ID is missing/placeholder, the flow is blocked with a 'setup_needed'
+// result — no browser page is opened and no connection is faked.
+function connectPreflight(pid) {
   const prov = OAUTH_PROVIDERS[pid];
   if (!prov) throw new Error('Unknown platform: ' + pid);
   const cfg = (loadOAuthConfig() || {})[pid] || {};
-  if (!cfg.clientId) {
-    shell.openExternal(prov.loginFallback).catch(() => {});
-    return Promise.resolve({
-      connected: false,
-      reason: 'missing_client_id',
-      message: `${prov.note} Opened ${prov.name} sign-in in your system browser.`
-    });
+  if (isPlaceholderClientId(cfg.clientId)) {
+    return {
+      blocked: true,
+      result: {
+        connected: false,
+        reason: 'setup_needed',
+        message: `Setup needed: add the church's ${prov.name} Client ID in config/oauth-config.json (copy config/oauth-config.example.json), then click Connect again. ${prov.note}`
+      }
+    };
   }
+  return { blocked: false, cfg };
+}
+
+function startOAuthFlow(pid) {
+  const prov = OAUTH_PROVIDERS[pid];
+  if (!prov) throw new Error('Unknown platform: ' + pid);
+  const pre = connectPreflight(pid);
+  if (pre.blocked) return Promise.resolve(pre.result);
+  const cfg = pre.cfg;
 
   const state = crypto.randomBytes(16).toString('hex');
   const verifier = crypto.randomBytes(32).toString('base64url');
@@ -143,6 +240,14 @@ function startOAuthFlow(pid) {
       try {
         const u = new URL(req.url, `http://127.0.0.1:${redirectPort}`);
         if (u.pathname !== '/oauth/callback') { res.writeHead(404); res.end(); return; }
+        const authError = u.searchParams.get('error');
+        if (authError) {
+          res.writeHead(400, { 'Content-Type': 'text/html' });
+          res.end('<h2>Sign-in was not completed. You may close this window.</h2>');
+          server.close();
+          resolve({ connected: false, reason: 'access_denied', message: `${prov.name} sign-in returned: ${authError}` });
+          return;
+        }
         const code = u.searchParams.get('code');
         const retState = u.searchParams.get('state');
         if (!code || retState !== state) {
@@ -152,30 +257,37 @@ function startOAuthFlow(pid) {
           resolve({ connected: false, reason: 'invalid_state' });
           return;
         }
+        // Exchange the authorization code for real tokens. If the provider
+        // refuses the exchange, nothing is stored and nothing is marked
+        // connected — the failure is reported, not hidden.
+        const body = new URLSearchParams({
+          grant_type: 'authorization_code',
+          code,
+          redirect_uri: redirectUri,
+          client_id: cfg.clientId
+        });
+        if (prov.pkce) body.set('code_verifier', verifier);
+        if (cfg.clientSecret) body.set('client_secret', cfg.clientSecret);
+        let td = null;
+        try {
+          const tr = await fetch(prov.tokenUrl, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
+          if (tr.ok) td = await tr.json();
+        } catch (e) {}
+        if (!td || !td.access_token) {
+          res.writeHead(502, { 'Content-Type': 'text/html' });
+          res.end(`<h2>${prov.name} token exchange failed. Return to App Church and try Connect again.</h2>`);
+          server.close();
+          resolve({ connected: false, reason: 'token_exchange_failed', message: `${prov.name} did not return an access token. Check the Client ID/Secret in config/oauth-config.json.` });
+          return;
+        }
+        const profileName = await fetchProfileName(pid, prov, td.access_token, cfg.clientId);
         const tokens = loadEncryptedTokens();
         tokens[pid] = {
-          code,
-          verifier,
-          handle: cfg.defaultHandle || prov.name,
+          accessToken: td.access_token,
+          refreshToken: td.refresh_token || '',
+          handle: profileName || cfg.defaultHandle || prov.name,
           ts: Date.now()
         };
-        // Exchange authorization code for tokens when tokenUrl supports PKCE public client
-        try {
-          const body = new URLSearchParams({
-            grant_type: 'authorization_code',
-            code,
-            redirect_uri: redirectUri,
-            client_id: cfg.clientId,
-            code_verifier: verifier
-          });
-          if (cfg.clientSecret) body.set('client_secret', cfg.clientSecret);
-          const tr = await fetch(prov.tokenUrl, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
-          if (tr.ok) {
-            const td = await tr.json();
-            tokens[pid].accessToken = td.access_token || '';
-            tokens[pid].refreshToken = td.refresh_token || '';
-          }
-        } catch (e) {}
         saveEncryptedTokens(tokens);
         res.writeHead(200, { 'Content-Type': 'text/html' });
         res.end(`<html><body style="background:#0d0d11;color:#fff;font-family:Segoe UI,sans-serif;text-align:center;padding:60px"><h2>✓ ${prov.name} Connected</h2><p>Return to <strong>App Church — Grace &amp; Mercy Haitian Baptist Church of Tampa</strong>. You can close this tab.</p></body></html>`);
@@ -195,12 +307,14 @@ function startOAuthFlow(pid) {
       auth.searchParams.set('response_type', 'code');
       auth.searchParams.set('scope', prov.scope);
       auth.searchParams.set('state', state);
-      auth.searchParams.set('code_challenge', challenge);
-      auth.searchParams.set('code_challenge_method', 'S256');
+      if (prov.pkce) {
+        auth.searchParams.set('code_challenge', challenge);
+        auth.searchParams.set('code_challenge_method', 'S256');
+      }
       shell.openExternal(auth.toString());
     });
     setTimeout(() => { try { server.close(); } catch (e) {} }, 180000);
   });
 }
 
-module.exports = { OAUTH_PROVIDERS, getStatus, startOAuthFlow, disconnect };
+module.exports = { OAUTH_PROVIDERS, getStatus, getConfigStatus, isPlaceholderClientId, connectPreflight, startOAuthFlow, disconnect };
