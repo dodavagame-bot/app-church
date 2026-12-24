@@ -1,14 +1,11 @@
 name: Release App Church
 
+# DISABLED automatic triggers (2026-12-24, owner order): this legacy workflow
+# used to fire on every push to main / tag v* and publish its own app-church.zip
+# release, which conflicts with .github/workflows/build-windows.yml — the single
+# workflow that now builds App-Church-Setup-v2.0.0.exe and attaches it to the
+# existing Release v2.0.0. Kept for manual reference only (workflow_dispatch).
 on:
-  push:
-    tags:
-      - "v*"
-    branches:
-      - "main"
-    paths-ignore:
-      - "**.md"
-      - "docs/**"
   workflow_dispatch:
     inputs:
       version:

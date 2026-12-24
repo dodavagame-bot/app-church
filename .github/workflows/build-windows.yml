@@ -1,0 +1,62 @@
+name: Build Windows Installer
+
+# Builds the REAL standalone Windows installer (App-Church-Setup-v2.0.0.exe)
+# with electron-builder on a Windows runner and attaches it to the EXISTING
+# GitHub Release v2.0.0. This is the only release-building workflow —
+# the legacy release.yml has its automatic triggers disabled so the two
+# never fight over the release.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "desktop/**"
+      - ".github/workflows/build-windows.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm install
+
+      - name: Build the NSIS installer (electron-builder)
+        working-directory: desktop
+        run: npm run dist:win
+
+      - name: Verify the installer exists
+        shell: pwsh
+        run: |
+          $exe = "desktop/dist/App-Church-Setup-v2.0.0.exe"
+          if (-not (Test-Path $exe)) {
+            Write-Error "BUILD FAILED: $exe was not produced by electron-builder. Check the dist:win step log above."
+            exit 1
+          }
+          Get-Item $exe | Select-Object Name, Length, FullName
+
+      - name: Upload installer as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: App-Church-Setup-v2.0.0
+          path: desktop/dist/App-Church-Setup-v2.0.0.exe
+          if-no-files-found: error
+
+      - name: Attach the installer to Release v2.0.0
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload v2.0.0 "desktop/dist/App-Church-Setup-v2.0.0.exe" --clobber
