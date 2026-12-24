@@ -9,6 +9,9 @@
     "start": "electron .",
     "dist:win": "electron-builder --win nsis"
   },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
   "devDependencies": {
     "electron": "^35.0.0",
     "electron-builder": "^25.1.8"
@@ -16,6 +19,13 @@
   "build": {
     "appId": "com.appchurch.desktop",
     "productName": "App Church",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "dodavagame-bot",
+        "repo": "app-church"
+      }
+    ],
     "directories": {
       "output": "dist"
     },
